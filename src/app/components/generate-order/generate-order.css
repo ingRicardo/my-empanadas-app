@@ -2,10 +2,39 @@
     font-size: 2em;
     margin-top: 20px;
 }
-
+/*
 .flavor-image {
   display: block;
   margin-inline: auto;
   max-width: 100%;
   height: auto;
+}
+*/
+
+.flavors-grid {
+  display: grid;
+  /* Keeps items in a responsive row; wraps automatically on smaller screens */
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.flavor-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.flavor-item p {
+  margin: 0 0 8px 0;
+  font-weight: 600;
+}
+
+.flavor-image {
+  width: 100%;
+  aspect-ratio: 1 / 1; /* Forces every image to be a uniform square */
+  object-fit: cover;   /* Crops cleanly without stretching or distorting */
+  border-radius: 8px;
+  display: block;
 }
