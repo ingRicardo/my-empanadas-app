@@ -1,0 +1,16 @@
+<label for="empanada-flavor">Sabor de empanada:</label>
+    <select
+      id="empanada-flavor"
+      class="flavor-select"
+      [value]="selectedFlavor()"
+      (change)="onFlavorChange($event)"
+    >
+      <option value="" disabled>Selecciona una opción</option>
+      @for (flavor of flavors(); track flavor.value) {
+        <option [value]="flavor.value">{{ flavor.label }}</option>
+      }
+    </select>
+
+    @if (selectedFlavor()) {
+      <p>Seleccionaste: <strong>{{ selectedFlavor() }}</strong></p>
+    }
