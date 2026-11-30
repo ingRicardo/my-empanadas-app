@@ -4,3 +4,30 @@
       border: 1px solid #cbd5e1;
       font-size: 1rem;
 }
+.count-select {
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.375rem;
+      border: 1px solid #cbd5e1;
+      font-size: 1rem;
+}
+
+/* Aligns the groups side-by-side in a row */
+.order-controls {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start; /* Keeps dropdowns aligned at the top when the <p> message appears */
+  gap: 1.5rem;             /* Spacing between the two columns */
+  flex-wrap: wrap;         /* Automatically wraps to the next line on mobile screens */
+}
+
+/* Stacks each label neatly above its own select box */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.selection-feedback {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
