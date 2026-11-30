@@ -1,4 +1,6 @@
-<label for="empanada-flavor">Sabor de empanada:</label>
+<div class="order-controls">
+  <div class="form-group">
+    <label for="empanada-flavor">Sabor de empanada:</label>
     <select
       id="empanada-flavor"
       class="flavor-select"
@@ -12,5 +14,29 @@
     </select>
 
     @if (selectedFlavor()) {
-      <p>Seleccionaste: <strong>{{ selectedFlavor() }}</strong></p>
+      <p class="selection-feedback">
+        Seleccionaste: <strong>{{ selectedFlavor() }}</strong>
+      </p>
     }
+  </div>
+
+  <div class="form-group">
+    <label for="empanada-count">Cantidad:</label>
+    <select
+      id="empanada-count"
+      class="count-select"
+      [value]="selectedCount()"
+      (change)="onCountChange($event)"
+    >
+      <option value="" disabled>Selecciona una opción</option>
+      @for (count of counts(); track count) {
+        <option [value]="count">{{ count }}</option>
+      }
+    </select>
+    @if (selectedCount()) {
+      <p class="selection-feedback">
+        Cantidad seleccionada: <strong>{{ selectedCount() }}</strong>
+      </p>
+    }
+  </div>
+</div>
