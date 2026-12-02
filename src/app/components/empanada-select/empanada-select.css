@@ -1,14 +1,10 @@
-.flavor-select {
-      padding: 0.5rem 0.75rem;
-      border-radius: 0.375rem;
-      border: 1px solid #cbd5e1;
-      font-size: 1rem;
-}
-.count-select {
-      padding: 0.5rem 0.75rem;
-      border-radius: 0.375rem;
-      border: 1px solid #cbd5e1;
-      font-size: 1rem;
+.flavor-select,
+.count-select,
+.delivery-select {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  border: 1px solid #cbd5e1;
+  font-size: 1rem;
 }
 
 /* Aligns the groups side-by-side in a row */
@@ -16,7 +12,7 @@
   display: flex;
   flex-direction: row;
   align-items: flex-start; /* Keeps dropdowns aligned at the top when the <p> message appears */
-  gap: 1.5rem;             /* Spacing between the two columns */
+  gap: 1.5rem;             /* Spacing between the groups */
   flex-wrap: wrap;         /* Automatically wraps to the next line on mobile screens */
 }
 
