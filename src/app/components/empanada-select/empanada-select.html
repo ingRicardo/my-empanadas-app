@@ -39,4 +39,24 @@
       </p>
     }
   </div>
+
+  <div class="form-group">
+    <label for="delivery-type">Tipo de entrega:</label>
+    <select
+      id="delivery-type"
+      class="delivery-select"
+      [value]="selectedDeliveryType()"
+      (change)="onDeliveryTypeChange($event)"
+    >
+      <option value="" disabled>Selecciona una opción</option>
+      <option value="recoger">Recoger</option>
+      <option value="entrega">Entrega</option>
+    </select>
+
+    @if (selectedDeliveryType()) {
+      <p class="selection-feedback">
+        Tipo de entrega seleccionado: <strong>{{ selectedDeliveryType() }}</strong>
+      </p>
+    }
+  </div>
 </div>

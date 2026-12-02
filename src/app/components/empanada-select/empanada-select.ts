@@ -34,4 +34,11 @@ readonly flavors = signal<EmpanadaOption[]>([
     const selectElement = event.target as HTMLSelectElement;
     this.selectedCount.set(Number(selectElement.value));
   }
+  selectedDeliveryType = signal<string>('');
+
+  onDeliveryTypeChange(event: Event): void {
+    const selectElement = event.target as HTMLSelectElement;
+    this.selectedDeliveryType.set(selectElement.value);
+  }
+
 }
