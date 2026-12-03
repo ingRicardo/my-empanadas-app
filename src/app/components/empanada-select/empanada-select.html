@@ -58,5 +58,25 @@
         Tipo de entrega seleccionado: <strong>{{ selectedDeliveryType() }}</strong>
       </p>
     }
+
+    @if (selectedDeliveryType() === 'entrega') {
+      <div class="form-group address-group">
+        <label for="delivery-address">Dirección de entrega:</label>
+        <input
+          id="delivery-address"
+          type="text"
+          class="address-input"
+          placeholder="Calle, número, colonia y referencias"
+          [value]="deliveryAddress()"
+          (input)="onDeliveryAddressInput($event)"
+        />
+
+        @if (deliveryAddress().trim()) {
+          <p class="selection-feedback">
+            Dirección: <strong>{{ deliveryAddress() }}</strong>
+          </p>
+        }
+      </div>
+    }
   </div>
 </div>
