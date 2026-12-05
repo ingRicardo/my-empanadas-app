@@ -79,4 +79,59 @@
       </div>
     }
   </div>
+
+  <div class="form-group date-group">
+    <label for="order-date">
+      @if (selectedDeliveryType() === 'entrega') {
+        Fecha de entrega:
+      } @else if (selectedDeliveryType() === 'recoger') {
+        Fecha para recoger:
+      } @else {
+        Fecha del pedido:
+      }
+    </label>
+    <input
+      id="order-date"
+      type="date"
+      class="date-input"
+      [min]="minDate()"
+      [value]="selectedDate()"
+      (change)="onDateChange($event)"
+    />
+
+    @if (selectedDate()) {
+      <p class="selection-feedback">
+        Fecha seleccionada: <strong>{{ selectedDate() }}</strong>
+      </p>
+    }
+  </div>
+
+  <div class="form-group time-group">
+    <label for="order-time">
+      @if (selectedDeliveryType() === 'entrega') {
+        Hora de entrega:
+      } @else if (selectedDeliveryType() === 'recoger') {
+        Hora para recoger:
+      } @else {
+        Hora del pedido:
+      }
+    </label>
+    <select
+      id="order-time"
+      class="time-select"
+      [value]="selectedTime()"
+      (change)="onTimeChange($event)"
+    >
+      <option value="" disabled>Selecciona una hora</option>
+      @for (slot of timeSlots(); track slot.value) {
+        <option [value]="slot.value">{{ slot.label }}</option>
+      }
+    </select>
+
+    @if (selectedTime()) {
+      <p class="selection-feedback">
+        Hora seleccionada: <strong>{{ selectedTime() }}</strong>
+      </p>
+    }
+  </div>
 </div>
