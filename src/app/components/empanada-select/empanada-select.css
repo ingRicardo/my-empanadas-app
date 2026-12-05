@@ -1,20 +1,31 @@
 .flavor-select,
 .count-select,
 .delivery-select,
-.address-input {
+.address-input,
+.date-input,
+.time-select {
   padding: 0.5rem 0.75rem;
   border-radius: 0.375rem;
   border: 1px solid #cbd5e1;
   font-size: 1rem;
+  font-family: inherit;
+  background-color: #ffffff;
+  box-sizing: border-box;
+  max-width: 100%;
 }
 
 .address-input {
   min-width: 18rem;
-  max-width: 100%;
-  box-sizing: border-box;
 }
 
-.address-input:focus {
+.date-input,
+.time-select {
+  min-width: 11rem;
+}
+
+.address-input:focus,
+.date-input:focus,
+.time-select:focus {
   outline: none;
   border-color: #64748b;
 }
@@ -35,8 +46,10 @@
   gap: 0.4rem;
 }
 
-.address-group {
-  margin-top: 0.25rem;
+.address-group,
+.date-group,
+.time-group {
+  margin-top: 0;
 }
 
 .selection-feedback {
