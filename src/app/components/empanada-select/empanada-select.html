@@ -134,4 +134,22 @@
       </p>
     }
   </div>
+
+  <div class="form-group email-group">
+    <label for="customer-email">Correo electrónico:</label>
+    <input
+      id="customer-email"
+      type="email"
+      class="email-input"
+      placeholder="correo@ejemplo.com"
+      [value]="customerEmail()"
+      (input)="onEmailInput($event)"
+    />
+
+    @if (customerEmail().trim()) {
+      <p class="selection-feedback">
+        Correo electrónico: <strong>{{ customerEmail() }}</strong>
+      </p>
+    }
+  </div>
 </div>
