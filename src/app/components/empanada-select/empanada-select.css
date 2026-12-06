@@ -86,6 +86,29 @@
   max-width: 32rem;
 }
 
+.email-status {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.375rem;
+  border: 1px solid #cbd5e1;
+  background-color: #f8fafc;
+  color: #1e293b;
+  font-size: 0.9rem;
+  max-width: 32rem;
+}
+
+.email-status-success {
+  border-color: #86efac;
+  background-color: #f0fdf4;
+  color: #15803d;
+}
+
+.email-status-error {
+  border-color: #fca5a5;
+  background-color: #fef2f2;
+  color: #b91c1c;
+}
+
 .form-alert {
   margin-top: 1rem;
   padding: 0.75rem 1rem;
@@ -115,9 +138,15 @@
   cursor: pointer;
 }
 
-.generate-order-btn:hover {
+.generate-order-btn:hover:not(:disabled) {
   background-color: #334155;
   border-color: #334155;
+}
+
+.generate-order-btn:disabled,
+.reset-order-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .reset-order-btn {
@@ -131,7 +160,7 @@
   cursor: pointer;
 }
 
-.reset-order-btn:hover {
+.reset-order-btn:hover:not(:disabled) {
   background-color: #f1f5f9;
   border-color: #94a3b8;
 }
