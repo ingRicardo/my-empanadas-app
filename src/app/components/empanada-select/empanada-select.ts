@@ -1,4 +1,6 @@
-import { Component, computed, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, computed, inject, PLATFORM_ID, signal } from '@angular/core';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 export interface EmpanadaOption {
   label: string;
@@ -37,6 +39,8 @@ export interface OrderValidationErrors {
   email?: string;
 }
 
+const SUPABASE_URL = 'https://dgyboplrbvdtkwecupcp.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_Ve9dd617sJ88bqDuqPISfA_TLPIA8Er';
 const WEB3FORMS_ACCESS_KEY = '69afbcc4-881d-40ae-ab4a-9b96cc5f81b6';
 const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -61,6 +65,18 @@ function createOrderNumber(): string {
   styleUrl: './empanada-select.css',
 })
 export class EmpanadaSelect {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly isBrowser = isPlatformBrowser(this.platformId);
+  private readonly supabase: SupabaseClient | null = this.isBrowser
+    ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        realtime: {
+          params: {
+            eventsPerSecond: 0,
+          },
+        },
+      })
+    : null;
+
   readonly unitPrice = 20;
 
   readonly flavors = signal<EmpanadaOption[]>([
@@ -253,11 +269,31 @@ export class EmpanadaSelect {
     return errors;
   }
 
-  private async sendOrderToWeb3Forms(order: GeneratedOrder): Promise<void> {
-    this.isSendingEmail.set(true);
-    this.emailStatusMessage.set('Enviando confirmación por correo...');
-    this.emailStatusType.set('');
+  private async saveOrderToSupabase(order: GeneratedOrder): Promise<void> {
+    if (!this.supabase) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
 
+    const { error } = await this.supabase.from('empanada_orders').insert({
+      order_number: order.orderNumber,
+      flavor_value: order.flavorValue,
+      flavor_label: order.flavorLabel,
+      count: order.count,
+      unit_price: order.unitPrice,
+      total_price: order.totalPrice,
+      delivery_type: order.deliveryType,
+      delivery_address: order.deliveryType === 'entrega' ? order.deliveryAddress : null,
+      order_date: order.date,
+      order_time: order.time,
+      customer_email: order.email,
+    });
+
+    if (error) {
+      throw new Error(`Supabase insert failed: ${error.message}`);
+    }
+  }
+
+  private async sendOrderToWeb3Forms(order: GeneratedOrder): Promise<void> {
     const payload = {
       access_key: WEB3FORMS_ACCESS_KEY,
       subject: `Nuevo pedido de empanadas - ${order.orderNumber}`,
@@ -288,37 +324,58 @@ export class EmpanadaSelect {
         .join('\n'),
     };
 
-    try {
-      const response = await fetch(WEB3FORMS_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
+    const response = await fetch(WEB3FORMS_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
 
-      const data = (await response.json()) as { success?: boolean; message?: string };
+    const data = (await response.json()) as { success?: boolean; message?: string };
 
-      if (response.ok && data.success) {
-        this.emailStatusType.set('success');
-        this.emailStatusMessage.set(
-          `Correo enviado correctamente a través de Web3Forms para la orden ${order.orderNumber}.`
-        );
-      } else {
-        this.emailStatusType.set('error');
-        this.emailStatusMessage.set(
-          data.message || 'No se pudo enviar el correo mediante Web3Forms.'
-        );
-      }
-    } catch {
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || 'No se pudo enviar el correo mediante Web3Forms.');
+    }
+  }
+
+  private async processOrderSideEffects(order: GeneratedOrder): Promise<void> {
+    this.isSendingEmail.set(true);
+    this.emailStatusMessage.set('Guardando pedido y enviando correo...');
+    this.emailStatusType.set('');
+
+    const [dbResult, emailResult] = await Promise.allSettled([
+      this.saveOrderToSupabase(order),
+      this.sendOrderToWeb3Forms(order),
+    ]);
+
+    const dbSaved = dbResult.status === 'fulfilled';
+    const emailSent = emailResult.status === 'fulfilled';
+
+    if (dbSaved && emailSent) {
+      this.emailStatusType.set('success');
+      this.emailStatusMessage.set(
+        `Pedido ${order.orderNumber} guardado y correo enviado correctamente.`
+      );
+    } else if (dbSaved && !emailSent) {
       this.emailStatusType.set('error');
       this.emailStatusMessage.set(
-        'Error de red al intentar enviar el correo mediante Web3Forms.'
+        `Pedido ${order.orderNumber} guardado , pero falló el envío de correo.`
       );
-    } finally {
-      this.isSendingEmail.set(false);
+    } else if (!dbSaved && emailSent) {
+      this.emailStatusType.set('error');
+      this.emailStatusMessage.set(
+        `Correo enviado para ${order.orderNumber}, pero no se pudo guardar.`
+      );
+    } else {
+      this.emailStatusType.set('error');
+      this.emailStatusMessage.set(
+        `No se pudo guardar el pedido ${order.orderNumber} ni enviar el correo.`
+      );
     }
+
+    this.isSendingEmail.set(false);
   }
 
   generateOrder(): void {
@@ -364,7 +421,7 @@ export class EmpanadaSelect {
     };
 
     this.generatedOrder.set(newOrder);
-    void this.sendOrderToWeb3Forms(newOrder);
+    void this.processOrderSideEffects(newOrder);
   }
 
   resetOrder(): void {
