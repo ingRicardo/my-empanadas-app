@@ -37,6 +37,8 @@ export interface OrderValidationErrors {
   email?: string;
 }
 
+const WEB3FORMS_ACCESS_KEY = '69afbcc4-881d-40ae-ab4a-9b96cc5f81b6';
+const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function formatLocalDate(date: Date): string {
@@ -167,6 +169,9 @@ export class EmpanadaSelect {
   readonly hasValidationErrors = computed(() => Object.keys(this.validationErrors()).length > 0);
   readonly generatedOrder = signal<GeneratedOrder | null>(null);
   readonly unchangedOrderNotice = signal<string>('');
+  readonly isSendingEmail = signal<boolean>(false);
+  readonly emailStatusMessage = signal<string>('');
+  readonly emailStatusType = signal<'success' | 'error' | ''>('');
 
   private getCurrentSnapshot(): OrderFormSnapshot {
     const deliveryType = this.selectedDeliveryType().trim();
@@ -248,7 +253,79 @@ export class EmpanadaSelect {
     return errors;
   }
 
+  private async sendOrderToWeb3Forms(order: GeneratedOrder): Promise<void> {
+    this.isSendingEmail.set(true);
+    this.emailStatusMessage.set('Enviando confirmación por correo...');
+    this.emailStatusType.set('');
+
+    const payload = {
+      access_key: WEB3FORMS_ACCESS_KEY,
+      subject: `Nuevo pedido de empanadas - ${order.orderNumber}`,
+      from_name: 'Pedido de Empanadas',
+      email: order.email,
+      order_number: order.orderNumber,
+      flavor: order.flavorLabel,
+      count: order.count,
+      unit_price: `$${order.unitPrice}`,
+      total_price: `$${order.totalPrice}`,
+      delivery_type: order.deliveryType,
+      delivery_address: order.deliveryType === 'entrega' ? order.deliveryAddress : 'N/A',
+      order_date: order.date,
+      order_time: order.time,
+      message: [
+        `Número de orden: ${order.orderNumber}`,
+        `Sabor: ${order.flavorLabel}`,
+        `Cantidad: ${order.count}`,
+        `Precio unitario: $${order.unitPrice}`,
+        `Total: $${order.count} × $${order.unitPrice} = $${order.totalPrice}`,
+        `Tipo de entrega: ${order.deliveryType}`,
+        order.deliveryType === 'entrega' ? `Dirección: ${order.deliveryAddress}` : null,
+        `Fecha: ${order.date}`,
+        `Hora: ${order.time}`,
+        `Correo del cliente: ${order.email}`,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    };
+
+    try {
+      const response = await fetch(WEB3FORMS_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = (await response.json()) as { success?: boolean; message?: string };
+
+      if (response.ok && data.success) {
+        this.emailStatusType.set('success');
+        this.emailStatusMessage.set(
+          `Correo enviado correctamente a través de Web3Forms para la orden ${order.orderNumber}.`
+        );
+      } else {
+        this.emailStatusType.set('error');
+        this.emailStatusMessage.set(
+          data.message || 'No se pudo enviar el correo mediante Web3Forms.'
+        );
+      }
+    } catch {
+      this.emailStatusType.set('error');
+      this.emailStatusMessage.set(
+        'Error de red al intentar enviar el correo mediante Web3Forms.'
+      );
+    } finally {
+      this.isSendingEmail.set(false);
+    }
+  }
+
   generateOrder(): void {
+    if (this.isSendingEmail()) {
+      return;
+    }
+
     const snapshot = this.getCurrentSnapshot();
     const errors = this.validateForm(snapshot);
     this.validationErrors.set(errors);
@@ -256,6 +333,8 @@ export class EmpanadaSelect {
     if (Object.keys(errors).length > 0) {
       this.generatedOrder.set(null);
       this.unchangedOrderNotice.set('');
+      this.emailStatusMessage.set('');
+      this.emailStatusType.set('');
       return;
     }
 
@@ -270,7 +349,7 @@ export class EmpanadaSelect {
     this.unchangedOrderNotice.set('');
     const totalPrice = snapshot.count * this.unitPrice;
 
-    this.generatedOrder.set({
+    const newOrder: GeneratedOrder = {
       orderNumber: createOrderNumber(),
       flavorValue: snapshot.flavorValue,
       flavorLabel: this.selectedFlavorLabel(),
@@ -282,7 +361,10 @@ export class EmpanadaSelect {
       date: snapshot.date,
       time: snapshot.time,
       email: snapshot.email,
-    });
+    };
+
+    this.generatedOrder.set(newOrder);
+    void this.sendOrderToWeb3Forms(newOrder);
   }
 
   resetOrder(): void {
@@ -295,6 +377,8 @@ export class EmpanadaSelect {
     this.customerEmail.set('');
     this.validationErrors.set({});
     this.unchangedOrderNotice.set('');
+    this.emailStatusMessage.set('');
+    this.emailStatusType.set('');
     this.generatedOrder.set(null);
   }
 }

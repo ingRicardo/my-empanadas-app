@@ -178,16 +178,36 @@
   </div>
 
   <div class="actions">
-    <button type="button" class="generate-order-btn" (click)="generateOrder()">
-      Generar pedido
+    <button
+      type="button"
+      class="generate-order-btn"
+      [disabled]="isSendingEmail()"
+      (click)="generateOrder()"
+    >
+      {{ isSendingEmail() ? 'Enviando...' : 'Generar pedido' }}
     </button>
-    <button type="button" class="reset-order-btn" (click)="resetOrder()">
+    <button
+      type="button"
+      class="reset-order-btn"
+      [disabled]="isSendingEmail()"
+      (click)="resetOrder()"
+    >
       Limpiar pedido
     </button>
   </div>
 
   @if (unchangedOrderNotice()) {
     <p class="info-notice">{{ unchangedOrderNotice() }}</p>
+  }
+
+  @if (emailStatusMessage()) {
+    <p
+      class="email-status"
+      [class.email-status-success]="emailStatusType() === 'success'"
+      [class.email-status-error]="emailStatusType() === 'error'"
+    >
+      {{ emailStatusMessage() }}
+    </p>
   }
 
   @if (hasValidationErrors()) {
