@@ -96,4 +96,11 @@ export class EmpanadaSelect {
     const selectElement = event.target as HTMLSelectElement;
     this.selectedTime.set(selectElement.value);
   }
+
+  readonly customerEmail = signal<string>('');
+
+  onEmailInput(event: Event): void {
+    const inputElement = event.target as HTMLInputElement;
+    this.customerEmail.set(inputElement.value);
+  }
 }
