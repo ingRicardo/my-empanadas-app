@@ -1,0 +1,276 @@
+<div class="order-container">
+  <header class="order-header">
+    <h1>Crea tu pedido de pastel</h1>
+    <p>Personaliza cada detalle de tu pastel y programa tu entrega.</p>
+  </header>
+
+  <form class="order-wrapper" (submit)="onSubmit($event)" novalidate>
+    <div class="order-controls">
+      <!-- 1. Sabor de Pan -->
+      <div class="form-group">
+        <label for="pan-flavor">Sabor de Pan <span class="required">*</span></label>
+        <select
+          id="pan-flavor"
+          class="form-control flavor-select"
+          [class.input-error]="!!validationErrors().flavor"
+          [value]="selectedFlavor()"
+          (change)="onFlavorChange($event)"
+        >
+          <option value="" disabled>Selecciona una opción</option>
+          @for (flavor of flavors(); track flavor.value) {
+            <option [value]="flavor.value">{{ flavor.label }}</option>
+          }
+        </select>
+        @if (validationErrors().flavor) {
+          <p class="error-message">{{ validationErrors().flavor }}</p>
+        }
+      </div>
+
+      <!-- 2. Sabor de Relleno -->
+      <div class="form-group">
+        <label for="filling-flavor">Sabor de Relleno <span class="required">*</span></label>
+        <select
+          id="filling-flavor"
+          class="form-control"
+          [class.input-error]="!!validationErrors().filling"
+          [value]="selectedFilling()"
+          (change)="onFillingChange($event)"
+        >
+          <option value="" disabled>Selecciona un relleno</option>
+          @for (filling of fillings(); track filling.value) {
+            <option [value]="filling.value">{{ filling.label }}</option>
+          }
+        </select>
+        @if (validationErrors().filling) {
+          <p class="error-message">{{ validationErrors().filling }}</p>
+        }
+      </div>
+
+      <!-- 3. Tamaño -->
+      <div class="form-group">
+        <label for="cake-size">Tamaño <span class="required">*</span></label>
+        <select
+          id="cake-size"
+          class="form-control"
+          [class.input-error]="!!validationErrors().size"
+          [value]="selectedSize()"
+          (change)="onSizeChange($event)"
+        >
+          <option value="" disabled>Selecciona el tamaño</option>
+          @for (size of sizes(); track size.value) {
+            <option [value]="size.value">{{ size.label }}</option>
+          }
+        </select>
+        @if (validationErrors().size) {
+          <p class="error-message">{{ validationErrors().size }}</p>
+        }
+      </div>
+
+      <!-- 4. Forma -->
+      <div class="form-group">
+        <label for="cake-shape">Forma <span class="required">*</span></label>
+        <select
+          id="cake-shape"
+          class="form-control"
+          [class.input-error]="!!validationErrors().shape"
+          [value]="selectedShape()"
+          (change)="onShapeChange($event)"
+        >
+          <option value="" disabled>Selecciona la forma</option>
+          @for (shape of shapes(); track shape.value) {
+            <option [value]="shape.value">{{ shape.label }}</option>
+          }
+        </select>
+        @if (validationErrors().shape) {
+          <p class="error-message">{{ validationErrors().shape }}</p>
+        }
+      </div>
+
+      <!-- 5. Cantidad -->
+      <div class="form-group">
+        <label for="cake-quantity">Cantidad <span class="required">*</span></label>
+        <input
+          id="cake-quantity"
+          type="number"
+          min="1"
+          max="50"
+          class="form-control"
+          [class.input-error]="!!validationErrors().quantity"
+          [value]="quantity()"
+          (input)="onQuantityChange($event)"
+        />
+        @if (validationErrors().quantity) {
+          <p class="error-message">{{ validationErrors().quantity }}</p>
+        } @else if (liveTotal() > 0) {
+          <p class="selection-feedback">
+            Subtotal estimado: <strong>${{ liveTotal() }}</strong>
+          </p>
+        }
+      </div>
+
+      <!-- 6. Correo Electrónico -->
+      <div class="form-group">
+        <label for="customer-email">Correo Electrónico <span class="required">*</span></label>
+        <input
+          id="customer-email"
+          type="email"
+          class="form-control"
+          placeholder="correo@ejemplo.com"
+          [class.input-error]="!!validationErrors().email"
+          [value]="customerEmail()"
+          (input)="onEmailInput($event)"
+        />
+        @if (validationErrors().email) {
+          <p class="error-message">{{ validationErrors().email }}</p>
+        }
+      </div>
+
+      <!-- 7. Tipo de Entrega -->
+      <div class="form-group">
+        <label for="delivery-type">Tipo de Entrega <span class="required">*</span></label>
+        <select
+          id="delivery-type"
+          class="form-control"
+          [class.input-error]="!!validationErrors().deliveryType"
+          [value]="deliveryType()"
+          (change)="onDeliveryTypeChange($event)"
+        >
+          <option value="" disabled>Selecciona método de entrega</option>
+          @for (type of deliveryTypes(); track type.value) {
+            <option [value]="type.value">{{ type.label }}</option>
+          }
+        </select>
+        @if (validationErrors().deliveryType) {
+          <p class="error-message">{{ validationErrors().deliveryType }}</p>
+        }
+      </div>
+
+      <!-- Dirección (Condicional cuando es domicilio) -->
+      @if (deliveryType() === 'domicilio') {
+        <div class="form-group full-width">
+          <label for="delivery-address">Dirección de Entrega <span class="required">*</span></label>
+          <input
+            id="delivery-address"
+            type="text"
+            class="form-control"
+            placeholder="Calle, número, colonia y referencias"
+            [class.input-error]="!!validationErrors().deliveryAddress"
+            [value]="deliveryAddress()"
+            (input)="onDeliveryAddressInput($event)"
+          />
+          @if (validationErrors().deliveryAddress) {
+            <p class="error-message">{{ validationErrors().deliveryAddress }}</p>
+          }
+        </div>
+      }
+
+      <!-- 8. Fecha de Entrega -->
+      <div class="form-group">
+        <label for="delivery-date">Fecha de Entrega <span class="required">*</span></label>
+        <input
+          id="delivery-date"
+          type="date"
+          class="form-control"
+          [class.input-error]="!!validationErrors().deliveryDate"
+          [value]="deliveryDate()"
+          (change)="onDeliveryDateChange($event)"
+        />
+        @if (validationErrors().deliveryDate) {
+          <p class="error-message">{{ validationErrors().deliveryDate }}</p>
+        }
+      </div>
+
+      <!-- 9. Hora de Entrega -->
+      <div class="form-group">
+        <label for="delivery-time">Hora de Entrega <span class="required">*</span></label>
+        <input
+          id="delivery-time"
+          type="time"
+          class="form-control"
+          [class.input-error]="!!validationErrors().deliveryTime"
+          [value]="deliveryTime()"
+          (change)="onDeliveryTimeChange($event)"
+        />
+        @if (validationErrors().deliveryTime) {
+          <p class="error-message">{{ validationErrors().deliveryTime }}</p>
+        }
+      </div>
+
+      <!-- 10. Diseño / Dedicatoria -->
+      <div class="form-group full-width">
+        <label for="cake-design">Diseño y Dedicatoria (Opcional)</label>
+        <textarea
+          id="cake-design"
+          rows="3"
+          class="form-control"
+          placeholder="Describe los colores, temática o mensaje escrito en el pastel..."
+          [value]="designNotes()"
+          (input)="onDesignChange($event)"
+        ></textarea>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="form-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isSaving()"
+        (click)="resetForm()"
+      >
+        Limpiar formulario
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+        {{ isSaving() ? 'Guardando pedido...' : 'Generar Pedido' }}
+      </button>
+    </div>
+
+    <!-- Database Error Alert -->
+    @if (submitError()) {
+      <div class="error-banner">
+        <strong>No se pudo guardar el pedido:</strong> {{ submitError() }}
+      </div>
+    }
+
+    <!-- Saved Order Receipt (All Fields) -->
+    @if (savedOrder(); as order) {
+      <div class="success-banner">
+        <div class="receipt-header">
+          <p class="receipt-title">¡Pedido guardado con éxito!</p>
+          <span class="status-badge">{{ order.status }}</span>
+        </div>
+
+        <div class="receipt-grid">
+          <p><strong>Número de orden:</strong> {{ order.order_number }}</p>
+          <p><strong>Correo electrónico:</strong> {{ order.customer_email }}</p>
+          <p><strong>Sabor de pan:</strong> {{ getOptionLabel(flavors(), order.bread_flavor) }}</p>
+          <p><strong>Sabor de relleno:</strong> {{ getOptionLabel(fillings(), order.filling_flavor) }}</p>
+          <p><strong>Tamaño:</strong> {{ getOptionLabel(sizes(), order.size_string) }}</p>
+          <p><strong>Forma:</strong> {{ getOptionLabel(shapes(), order.shape) }}</p>
+          <p><strong>Cantidad:</strong> {{ order.quantity }}</p>
+          <p><strong>Precio unitario:</strong> ${{ order.unit_price }}</p>
+          <p><strong>Tipo de entrega:</strong> {{ getOptionLabel(deliveryTypes(), order.type_of_delivery) }}</p>
+          <p><strong>Fecha de entrega:</strong> {{ order.date_of_delivery }}</p>
+          <p><strong>Hora de entrega:</strong> {{ order.time_of_delivery }}</p>
+
+          @if (order.delivery_address) {
+            <p class="full-width">
+              <strong>Dirección de entrega:</strong> {{ order.delivery_address }}
+            </p>
+          }
+
+          @if (order.design) {
+            <p class="full-width">
+              <strong>Diseño y dedicatoria:</strong> {{ order.design }}
+            </p>
+          }
+        </div>
+
+        <div class="receipt-total">
+          <strong>Cálculo total:</strong> {{ order.quantity }} × ${{ order.unit_price }} =
+          <span class="total-amount">${{ order.total_price }}</span>
+        </div>
+      </div>
+    }
+  </form>
+</div>

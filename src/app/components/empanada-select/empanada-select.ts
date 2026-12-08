@@ -1,6 +1,5 @@
-import { isPlatformBrowser } from '@angular/common';
-import { Component, computed, inject, PLATFORM_ID, signal } from '@angular/core';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { Component, computed, inject, signal } from '@angular/core';
+import { GenerateEmpanadaOrder } from '../../services/generate-empanada-order'; // Adjust path to where generate-empanada-order.ts is located
 
 export interface EmpanadaOption {
   label: string;
@@ -39,8 +38,6 @@ export interface OrderValidationErrors {
   email?: string;
 }
 
-const SUPABASE_URL = 'https://dgyboplrbvdtkwecupcp.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_Ve9dd617sJ88bqDuqPISfA_TLPIA8Er';
 const WEB3FORMS_ACCESS_KEY = '69afbcc4-881d-40ae-ab4a-9b96cc5f81b6';
 const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -65,17 +62,7 @@ function createOrderNumber(): string {
   styleUrl: './empanada-select.css',
 })
 export class EmpanadaSelect {
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly isBrowser = isPlatformBrowser(this.platformId);
-  private readonly supabase: SupabaseClient | null = this.isBrowser
-    ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        realtime: {
-          params: {
-            eventsPerSecond: 0,
-          },
-        },
-      })
-    : null;
+  private readonly orderService = inject(GenerateEmpanadaOrder);
 
   readonly unitPrice = 20;
 
@@ -270,11 +257,7 @@ export class EmpanadaSelect {
   }
 
   private async saveOrderToSupabase(order: GeneratedOrder): Promise<void> {
-    if (!this.supabase) {
-      throw new Error('Supabase client is only available in the browser.');
-    }
-
-    const { error } = await this.supabase.from('empanada_orders').insert({
+    await this.orderService.insertEmpanadaOrder({
       order_number: order.orderNumber,
       flavor_value: order.flavorValue,
       flavor_label: order.flavorLabel,
@@ -287,10 +270,6 @@ export class EmpanadaSelect {
       order_time: order.time,
       customer_email: order.email,
     });
-
-    if (error) {
-      throw new Error(`Supabase insert failed: ${error.message}`);
-    }
   }
 
   private async sendOrderToWeb3Forms(order: GeneratedOrder): Promise<void> {

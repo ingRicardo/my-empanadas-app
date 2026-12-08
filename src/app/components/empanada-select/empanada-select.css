@@ -1,59 +1,58 @@
-.flavor-select,
-.count-select,
-.delivery-select,
-.address-input,
-.date-input,
-.time-select,
-.email-input {
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.375rem;
-  border: 1px solid #cbd5e1;
-  font-size: 1rem;
-  font-family: inherit;
-  background-color: #ffffff;
+:host {
+  display: block;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: #1f2937;
+  background-color: #fdf8f6;
+  padding: 2rem 1rem;
+  min-height: 100vh;
   box-sizing: border-box;
-  max-width: 100%;
 }
 
-.address-input {
-  min-width: 18rem;
+.order-container {
+  max-width: 760px;
+  margin: 0 auto;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.06), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
+  padding: 2rem;
+  border: 1px solid #f3e8e2;
 }
 
-.email-input {
-  min-width: 16rem;
+.order-header {
+  text-align: center;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid #f3e8e2;
+  padding-bottom: 1.25rem;
 }
 
-.date-input,
-.time-select {
-  min-width: 11rem;
+.order-header h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #881337;
 }
 
-.address-input:focus,
-.date-input:focus,
-.time-select:focus,
-.email-input:focus {
-  outline: none;
-  border-color: #64748b;
+.order-header p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.95rem;
 }
 
-.input-error {
-  border-color: #dc2626 !important;
-}
-
-/* Aligns the groups side-by-side in a row */
+/* 2-Column Clean Grid matching Cake Order */
 .order-controls {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start; /* Keeps dropdowns aligned at the top when the <p> message appears */
-  gap: 1.5rem;             /* Spacing between the groups */
-  flex-wrap: wrap;         /* Automatically wraps to the next line on mobile screens */
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem;
 }
 
-/* Stacks each label neatly above its own select box */
 .form-group {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+}
+
+.form-group.full-width {
+  grid-column: 1 / -1;
 }
 
 .address-group,
@@ -63,84 +62,113 @@
   margin-top: 0;
 }
 
-.selection-feedback {
-  margin: 0.25rem 0 0;
+label {
   font-size: 0.9rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.required {
+  color: #e11d48;
+}
+
+.flavor-select,
+.count-select,
+.delivery-select,
+.address-input,
+.date-input,
+.time-select,
+.email-input {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.95rem;
+  color: #111827;
+  background-color: #ffffff;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.flavor-select:focus,
+.count-select:focus,
+.delivery-select:focus,
+.address-input:focus,
+.date-input:focus,
+.time-select:focus,
+.email-input:focus {
+  outline: none;
+  border-color: #be123c;
+  box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.15);
+}
+
+.input-error {
+  border-color: #dc2626 !important;
+  background-color: #fef2f2 !important;
+}
+
+.input-error:focus {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
+}
+
+.selection-feedback {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #047857;
 }
 
 .error-message {
-  margin: 0.25rem 0 0;
-  font-size: 0.875rem;
+  margin: 0;
+  font-size: 0.82rem;
   color: #dc2626;
-  max-width: 18rem;
+  font-weight: 500;
 }
 
-.info-notice {
-  margin-top: 0.75rem;
-  padding: 0.6rem 0.9rem;
-  border-radius: 0.375rem;
-  border: 1px solid #93c5fd;
-  background-color: #eff6ff;
-  color: #1d4ed8;
-  font-size: 0.9rem;
-  max-width: 32rem;
-}
-
-.email-status {
-  margin-top: 0.75rem;
-  padding: 0.6rem 0.9rem;
-  border-radius: 0.375rem;
-  border: 1px solid #cbd5e1;
-  background-color: #f8fafc;
-  color: #1e293b;
-  font-size: 0.9rem;
-  max-width: 32rem;
-}
-
-.email-status-success {
-  border-color: #86efac;
-  background-color: #f0fdf4;
-  color: #15803d;
-}
-
-.email-status-error {
-  border-color: #fca5a5;
-  background-color: #fef2f2;
-  color: #b91c1c;
-}
-
-.form-alert {
-  margin-top: 1rem;
-  padding: 0.75rem 1rem;
-  border-radius: 0.375rem;
-  border: 1px solid #fca5a5;
-  background-color: #fef2f2;
-  color: #b91c1c;
-  font-size: 0.925rem;
-  max-width: 32rem;
-}
-
+/* Action Buttons */
 .actions {
-  margin-top: 1.25rem;
   display: flex;
-  gap: 0.75rem;
+  justify-content: flex-end;
+  gap: 0.85rem;
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #f3e8e2;
   flex-wrap: wrap;
 }
 
-.generate-order-btn {
-  padding: 0.6rem 1.25rem;
-  border-radius: 0.375rem;
-  border: 1px solid #1e293b;
-  background-color: #1e293b;
-  color: #ffffff;
-  font-size: 1rem;
-  font-family: inherit;
+.generate-order-btn,
+.reset-order-btn {
+  padding: 0.7rem 1.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: 8px;
   cursor: pointer;
+  border: none;
+  font-family: inherit;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.generate-order-btn:active:not(:disabled),
+.reset-order-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.generate-order-btn {
+  background-color: #be123c;
+  color: #ffffff;
 }
 
 .generate-order-btn:hover:not(:disabled) {
-  background-color: #334155;
-  border-color: #334155;
+  background-color: #9f1239;
+}
+
+.reset-order-btn {
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
+.reset-order-btn:hover:not(:disabled) {
+  background-color: #e5e7eb;
 }
 
 .generate-order-btn:disabled,
@@ -149,37 +177,103 @@
   cursor: not-allowed;
 }
 
-.reset-order-btn {
-  padding: 0.6rem 1.25rem;
-  border-radius: 0.375rem;
-  border: 1px solid #cbd5e1;
-  background-color: #ffffff;
-  color: #1e293b;
-  font-size: 1rem;
-  font-family: inherit;
-  cursor: pointer;
+/* Notices, Alerts & Email Status */
+.info-notice,
+.email-status,
+.form-alert {
+  margin-top: 1.25rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  text-align: center;
 }
 
-.reset-order-btn:hover:not(:disabled) {
-  background-color: #f1f5f9;
-  border-color: #94a3b8;
+.info-notice {
+  border: 1px solid #93c5fd;
+  background-color: #eff6ff;
+  color: #1d4ed8;
 }
 
-.order-summary {
-  margin-top: 1.5rem;
-  padding: 1rem 1.25rem;
+.email-status {
   border: 1px solid #cbd5e1;
-  border-radius: 0.5rem;
   background-color: #f8fafc;
-  max-width: 32rem;
+  color: #1e293b;
+}
+
+.email-status-success {
+  border-color: #a7f3d0;
+  background-color: #ecfdf5;
+  color: #065f46;
+}
+
+.email-status-error,
+.form-alert {
+  border: 1px solid #fca5a5;
+  background-color: #fef2f2;
+  color: #b91c1c;
+}
+
+/* Order Summary Card */
+.order-summary {
+  margin-top: 1.75rem;
+  padding: 1.5rem;
+  border: 1px solid #f3e8e2;
+  border-radius: 12px;
+  background-color: #fdf8f6;
 }
 
 .order-summary h3 {
-  margin: 0 0 0.75rem;
-  font-size: 1.1rem;
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+  color: #881337;
+  border-bottom: 1px solid #f3e8e2;
+  padding-bottom: 0.65rem;
 }
 
-.order-summary p {
-  margin: 0.35rem 0;
-  font-size: 0.95rem;
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem 1.25rem;
+}
+
+.summary-grid p {
+  margin: 0.25rem 0;
+  font-size: 0.92rem;
+  color: #374151;
+}
+
+.summary-grid p.full-width {
+  grid-column: 1 / -1;
+}
+
+.summary-total {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed #e5d5ce;
+  font-size: 1rem;
+  color: #1f2937;
+  text-align: right;
+}
+
+.total-amount {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #881337;
+}
+
+/* Responsive Mobile Layout */
+@media (max-width: 600px) {
+  .order-controls,
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .generate-order-btn,
+  .reset-order-btn {
+    width: 100%;
+  }
 }
