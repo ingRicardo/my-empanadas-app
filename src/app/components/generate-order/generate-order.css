@@ -1,6 +1,7 @@
 .title {
-    font-size: 2em;
-    margin-top: 20px;
+  text-align: center;
+  color: #881337;
+  margin: 0.75rem 0;
 }
 /*
 .flavor-image {
