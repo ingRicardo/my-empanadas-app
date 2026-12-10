@@ -2,6 +2,12 @@ import { isPlatformBrowser } from '@angular/common';
 import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
+
+export interface EmpanadaOrderRecord extends EmpanadaOrderInsert {
+  id: string;
+  created_at: string;
+}
+
 export interface EmpanadaOrderInsert {
   order_number: string;
   flavor_value: string;
@@ -89,4 +95,23 @@ export class GenerateEmpanadaOrder {
 
     return data as CakeOrderRecord;
   }
+
+  //empanada orders
+  async getEmpanadaOrders(): Promise<EmpanadaOrderRecord[]> {
+    if (!this.client) {
+      return [];
+    }
+
+    const { data, error } = await this.client
+      .from('empanada_orders')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      throw new Error(`Error al cargar pedidos de empanadas: ${error.message}`);
+    }
+
+    return (data ?? []) as EmpanadaOrderRecord[];
+  }
+
 }

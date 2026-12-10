@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { GenOrderFromService } from './CakeOrder';
+import { CakeOrder } from './CakeOrder';
 
-describe('GenOrderFromService', () => {
-  let component: GenOrderFromService;
-  let fixture: ComponentFixture<GenOrderFromService>;
+describe('CakeOrder', () => {
+  let component: CakeOrder;
+  let fixture: ComponentFixture<CakeOrder>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [GenOrderFromService]
+      imports: [CakeOrder]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(GenOrderFromService);
+    fixture = TestBed.createComponent(CakeOrder);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

@@ -1,0 +1,92 @@
+<div class="list-container">
+  <header class="list-header">
+    <div>
+      <h1>Pedidos de Empanadas</h1>
+      <p>Historial y seguimiento de órdenes registradas.</p>
+    </div>
+    <button
+      type="button"
+      class="btn-refresh"
+      [disabled]="isLoading()"
+      (click)="loadOrders()"
+    >
+      {{ isLoading() ? 'Actualizando...' : 'Actualizar lista' }}
+    </button>
+  </header>
+
+  <!-- Filters & Totals Bar -->
+  <div class="toolbar">
+    <input
+      type="search"
+      class="search-input"
+      placeholder="Buscar por # orden, sabor o correo..."
+      [value]="searchQuery()"
+      (input)="onSearchInput($event)"
+    />
+
+    <select
+      class="filter-select"
+      [value]="deliveryFilter()"
+      (change)="onDeliveryFilterChange($event)"
+    >
+      <option value="todos">Todos los tipos de entrega</option>
+      <option value="recoger">Recoger</option>
+      <option value="entrega">Entrega a domicilio</option>
+    </select>
+
+    <div class="stats-pill">
+      <span>Órdenes: <strong>{{ filteredOrders().length }}</strong></span>
+      <span>•</span>
+      <span>Piezas: <strong>{{ totalEmpanadasCount() }}</strong></span>
+      <span>•</span>
+      <span>Total: <strong>${{ totalRevenue() }}</strong></span>
+    </div>
+  </div>
+
+  <!-- Error Alert -->
+  @if (errorMessage()) {
+    <div class="error-banner">
+      <strong>Error:</strong> {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- Loading State -->
+  @if (isLoading()) {
+    <div class="empty-state">Cargando pedidos de empanadas...</div>
+  } @else if (filteredOrders().length === 0) {
+    <div class="empty-state">No se encontraron pedidos de empanadas.</div>
+  } @else {
+    <!-- Orders Grid -->
+    <div class="orders-grid">
+      @for (order of filteredOrders(); track order.id) {
+        <article class="order-card">
+          <div class="card-top">
+            <span class="order-number">{{ order.order_number }}</span>
+            <span
+              class="delivery-badge"
+              [class.badge-delivery]="order.delivery_type === 'entrega'"
+            >
+              {{ order.delivery_type === 'entrega' ? 'Entrega' : 'Recoger' }}
+            </span>
+          </div>
+
+          <div class="card-body">
+            <p><strong>Sabor:</strong> {{ order.flavor_label }}</p>
+            <p>
+              <strong>Cantidad:</strong> {{ order.count }} × ${{ order.unit_price }} =
+              <span class="price-highlight">${{ order.total_price }}</span>
+            </p>
+            <p><strong>Fecha y hora:</strong> {{ order.order_date }} — {{ order.order_time }}</p>
+            <p><strong>Cliente:</strong> {{ order.customer_email }}</p>
+
+            @if (order.delivery_type === 'entrega' && order.delivery_address) {
+              <p class="address-line">
+                <strong>Dirección:</strong> {{ order.delivery_address }}
+              </p>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>
