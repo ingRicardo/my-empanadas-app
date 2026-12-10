@@ -1,0 +1,108 @@
+<div class="list-container">
+  <header class="list-header">
+    <div>
+      <h1>Pedidos de Pasteles</h1>
+      <p>Historial y seguimiento de órdenes de pasteles registradas.</p>
+    </div>
+    <button
+      type="button"
+      class="btn-refresh"
+      [disabled]="isLoading()"
+      (click)="loadOrders()"
+    >
+      {{ isLoading() ? 'Actualizando...' : 'Actualizar lista' }}
+    </button>
+  </header>
+
+  <!-- Filters & Totals Bar -->
+  <div class="toolbar">
+    <input
+      type="search"
+      class="search-input"
+      placeholder="Buscar por # orden, pan, relleno o correo..."
+      [value]="searchQuery()"
+      (input)="onSearchInput($event)"
+    />
+
+    <select
+      class="filter-select"
+      [value]="deliveryFilter()"
+      (change)="onDeliveryFilterChange($event)"
+    >
+      <option value="todos">Todos los tipos de entrega</option>
+      <option value="recoger">Recoger en sucursal</option>
+      <option value="domicilio">Envío a domicilio</option>
+    </select>
+
+    <div class="stats-pill">
+      <span>Órdenes: <strong>{{ filteredOrders().length }}</strong></span>
+      <span>•</span>
+      <span>Pasteles: <strong>{{ totalCakesCount() }}</strong></span>
+      <span>•</span>
+      <span>Total: <strong>${{ totalRevenue() }}</strong></span>
+    </div>
+  </div>
+
+  <!-- Error Alert -->
+  @if (errorMessage()) {
+    <div class="error-banner">
+      <strong>Error:</strong> {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- Loading / Empty / Orders Grid -->
+  @if (isLoading()) {
+    <div class="empty-state">Cargando pedidos de pasteles...</div>
+  } @else if (filteredOrders().length === 0) {
+    <div class="empty-state">No se encontraron pedidos de pasteles.</div>
+  } @else {
+    <div class="orders-grid">
+      @for (order of filteredOrders(); track order.id) {
+        <article class="order-card">
+          <div class="card-top">
+            <span class="order-number">{{ order.order_number }}</span>
+            <div class="badges-group">
+              <span class="status-badge">{{ order.status }}</span>
+              <span
+                class="delivery-badge"
+                [class.badge-delivery]="order.type_of_delivery === 'domicilio'"
+              >
+                {{ order.type_of_delivery === 'domicilio' ? 'Domicilio' : 'Recoger' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <p><strong>Pan:</strong> {{ getFlavorLabel(order.bread_flavor) }}</p>
+            <p><strong>Relleno:</strong> {{ getFillingLabel(order.filling_flavor) }}</p>
+            <p>
+              <strong>Tamaño y forma:</strong> {{ getSizeLabel(order.size_string) }} •
+              {{ getShapeLabel(order.shape) }}
+            </p>
+            <p>
+              <strong>Cantidad:</strong> {{ order.quantity }} × ${{ order.unit_price }} =
+              <span class="price-highlight">${{ order.total_price }}</span>
+            </p>
+            <p>
+              <strong>Fecha y hora:</strong> {{ order.date_of_delivery }} —
+              {{ order.time_of_delivery }}
+            </p>
+            <p><strong>Cliente:</strong> {{ order.customer_email }}</p>
+
+            @if (order.type_of_delivery === 'domicilio' && order.delivery_address) {
+              <p class="extra-line">
+                <strong>Dirección:</strong> {{ order.delivery_address }}
+              </p>
+            }
+
+            @if (order.design) {
+              <p class="extra-line">
+                <strong>Diseño / Dedicatoria:</strong> {{ order.design }}
+              </p>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>
