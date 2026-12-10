@@ -59,4 +59,21 @@ export class SupabaseService {
 
     return data as CakeOrderRecord;
   }
+  async getCakeOrders(): Promise<CakeOrderRecord[]> {
+    if (!this.client) {
+      return [];
+    }
+
+    const { data, error } = await this.client
+      .from('cake_orders')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      throw new Error(`Error al cargar pedidos de pasteles: ${error.message}`);
+    }
+
+    return (data ?? []) as CakeOrderRecord[];
+  }
+
 }
