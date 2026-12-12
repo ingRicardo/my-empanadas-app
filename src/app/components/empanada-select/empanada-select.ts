@@ -12,6 +12,7 @@ export interface TimeSlotOption {
 }
 
 export interface OrderFormSnapshot {
+  customerName: string;
   flavorValue: string;
   count: number;
   deliveryType: string;
@@ -29,6 +30,7 @@ export interface GeneratedOrder extends OrderFormSnapshot {
 }
 
 export interface OrderValidationErrors {
+  customerName?: string;
   flavor?: string;
   count?: string;
   deliveryType?: string;
@@ -65,6 +67,15 @@ export class EmpanadaSelect {
   private readonly orderService = inject(GenerateEmpanadaOrder);
 
   readonly unitPrice = 20;
+
+  readonly customerName = signal<string>('');
+
+  onCustomerNameInput(event: Event): void {
+    const inputElement = event.target as HTMLInputElement;
+    this.customerName.set(inputElement.value);
+    this.clearError('customerName');
+    this.unchangedOrderNotice.set('');
+  }
 
   readonly flavors = signal<EmpanadaOption[]>([
     { label: 'Piña', value: 'pina' },
@@ -139,7 +150,7 @@ export class EmpanadaSelect {
     this.unchangedOrderNotice.set('');
   }
 
-readonly timeSlots = signal<TimeSlotOption[]>([
+  readonly timeSlots = signal<TimeSlotOption[]>([
     { label: '09:00 AM', value: '09:00' },
     { label: '09:30 AM', value: '09:30' },
     { label: '10:00 AM', value: '10:00' },
@@ -193,6 +204,7 @@ readonly timeSlots = signal<TimeSlotOption[]>([
     const deliveryType = this.selectedDeliveryType().trim();
 
     return {
+      customerName: this.customerName().trim(),
       flavorValue: this.selectedFlavor().trim(),
       count: this.selectedCount(),
       deliveryType,
@@ -205,6 +217,7 @@ readonly timeSlots = signal<TimeSlotOption[]>([
 
   private isSameAsGeneratedOrder(current: OrderFormSnapshot, existing: GeneratedOrder): boolean {
     return (
+      current.customerName === existing.customerName &&
       current.flavorValue === existing.flavorValue &&
       current.count === existing.count &&
       current.deliveryType === existing.deliveryType &&
@@ -229,6 +242,12 @@ readonly timeSlots = signal<TimeSlotOption[]>([
   private validateForm(snapshot: OrderFormSnapshot): OrderValidationErrors {
     const errors: OrderValidationErrors = {};
     const min = this.minDate();
+
+    if (!snapshot.customerName) {
+      errors.customerName = 'Ingresa tu nombre.';
+    } else if (snapshot.customerName.length < 2) {
+      errors.customerName = 'Ingresa un nombre válido (mínimo 2 caracteres).';
+    }
 
     if (!snapshot.flavorValue) {
       errors.flavor = 'Selecciona un sabor de empanada.';
@@ -272,6 +291,7 @@ readonly timeSlots = signal<TimeSlotOption[]>([
   private async saveOrderToSupabase(order: GeneratedOrder): Promise<void> {
     await this.orderService.insertEmpanadaOrder({
       order_number: order.orderNumber,
+      customer_name: order.customerName,
       flavor_value: order.flavorValue,
       flavor_label: order.flavorLabel,
       count: order.count,
@@ -290,6 +310,7 @@ readonly timeSlots = signal<TimeSlotOption[]>([
       access_key: WEB3FORMS_ACCESS_KEY,
       subject: `Nuevo pedido de empanadas - ${order.orderNumber}`,
       from_name: 'Pedido de Empanadas',
+      customer_name: order.customerName,
       email: order.email,
       order_number: order.orderNumber,
       flavor: order.flavorLabel,
@@ -302,6 +323,7 @@ readonly timeSlots = signal<TimeSlotOption[]>([
       order_time: order.time,
       message: [
         `Número de orden: ${order.orderNumber}`,
+        `Cliente: ${order.customerName}`,
         `Sabor: ${order.flavorLabel}`,
         `Cantidad: ${order.count}`,
         `Precio unitario: $${order.unitPrice}`,
@@ -400,6 +422,7 @@ readonly timeSlots = signal<TimeSlotOption[]>([
 
     const newOrder: GeneratedOrder = {
       orderNumber: createOrderNumber(),
+      customerName: snapshot.customerName,
       flavorValue: snapshot.flavorValue,
       flavorLabel: this.selectedFlavorLabel(),
       count: snapshot.count,
@@ -417,6 +440,7 @@ readonly timeSlots = signal<TimeSlotOption[]>([
   }
 
   resetOrder(): void {
+    this.customerName.set('');
     this.selectedFlavor.set('');
     this.selectedCount.set(1);
     this.selectedDeliveryType.set('');

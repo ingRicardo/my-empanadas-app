@@ -55,6 +55,7 @@
   grid-column: 1 / -1;
 }
 
+.name-group,
 .address-group,
 .date-group,
 .time-group,
@@ -72,6 +73,7 @@ label {
   color: #e11d48;
 }
 
+.name-input,
 .flavor-select,
 .count-select,
 .delivery-select,
@@ -91,6 +93,7 @@ label {
   font-family: inherit;
 }
 
+.name-input:focus,
 .flavor-select:focus,
 .count-select:focus,
 .delivery-select:focus,
