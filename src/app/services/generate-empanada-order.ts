@@ -2,7 +2,6 @@ import { isPlatformBrowser } from '@angular/common';
 import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-
 export interface EmpanadaOrderRecord extends EmpanadaOrderInsert {
   id: string;
   created_at: string;
@@ -10,6 +9,7 @@ export interface EmpanadaOrderRecord extends EmpanadaOrderInsert {
 
 export interface EmpanadaOrderInsert {
   order_number: string;
+  customer_name: string;
   flavor_value: string;
   flavor_label: string;
   count: number;
@@ -113,5 +113,4 @@ export class GenerateEmpanadaOrder {
 
     return (data ?? []) as EmpanadaOrderRecord[];
   }
-
 }

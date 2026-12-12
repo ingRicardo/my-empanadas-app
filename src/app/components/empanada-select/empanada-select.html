@@ -6,6 +6,28 @@
 
   <div class="order-wrapper">
     <div class="order-controls">
+      <!-- Nombre del cliente -->
+      <div class="form-group name-group">
+        <label for="customer-name">Nombre <span class="required">*</span></label>
+        <input
+          id="customer-name"
+          type="text"
+          class="name-input"
+          [class.input-error]="!!validationErrors().customerName"
+          placeholder="Tu nombre completo"
+          [value]="customerName()"
+          (input)="onCustomerNameInput($event)"
+        />
+
+        @if (validationErrors().customerName) {
+          <p class="error-message">{{ validationErrors().customerName }}</p>
+        } @else if (customerName().trim()) {
+          <p class="selection-feedback">
+            Nombre: <strong>{{ customerName() }}</strong>
+          </p>
+        }
+      </div>
+
       <!-- Sabor de empanada -->
       <div class="form-group">
         <label for="empanada-flavor">Sabor de empanada <span class="required">*</span></label>
@@ -238,6 +260,7 @@
         <h3>Resumen del pedido</h3>
         <div class="summary-grid">
           <p><strong>Número de orden:</strong> {{ order.orderNumber }}</p>
+          <p><strong>Nombre:</strong> {{ order.customerName }}</p>
           <p><strong>Sabor:</strong> {{ order.flavorLabel }}</p>
           <p><strong>Cantidad:</strong> {{ order.count }}</p>
           <p><strong>Precio unitario:</strong> ${{ order.unitPrice }}</p>

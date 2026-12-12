@@ -19,7 +19,7 @@
     <input
       type="search"
       class="search-input"
-      placeholder="Buscar por # orden, sabor o correo..."
+      placeholder="Buscar por # orden, nombre, sabor o correo..."
       [value]="searchQuery()"
       (input)="onSearchInput($event)"
     />
@@ -71,13 +71,14 @@
           </div>
 
           <div class="card-body">
+            <p><strong>Nombre:</strong> {{ order.customer_name || '—' }}</p>
             <p><strong>Sabor:</strong> {{ order.flavor_label }}</p>
             <p>
               <strong>Cantidad:</strong> {{ order.count }} × ${{ order.unit_price }} =
               <span class="price-highlight">${{ order.total_price }}</span>
             </p>
             <p><strong>Fecha y hora:</strong> {{ order.order_date }} — {{ order.order_time }}</p>
-            <p><strong>Cliente:</strong> {{ order.customer_email }}</p>
+            <p><strong>Email:</strong> {{ order.customer_email }}</p>
 
             @if (order.delivery_type === 'entrega' && order.delivery_address) {
               <p class="address-line">
