@@ -1,5 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { GenerateEmpanadaOrder } from '../../services/generate-empanada-order'; // Adjust path to where generate-empanada-order.ts is located
+import {
+  EmpanadaOrderRecord,
+  GenerateEmpanadaOrder,
+} from '../../services/generate-empanada-order';
 
 export interface EmpanadaOption {
   label: string;
@@ -23,6 +26,8 @@ export interface OrderFormSnapshot {
 }
 
 export interface GeneratedOrder extends OrderFormSnapshot {
+  id?: number;
+  customerId?: number;
   orderNumber: string;
   flavorLabel: string;
   unitPrice: number;
@@ -195,6 +200,10 @@ export class EmpanadaSelect {
   readonly validationErrors = signal<OrderValidationErrors>({});
   readonly hasValidationErrors = computed(() => Object.keys(this.validationErrors()).length > 0);
   readonly generatedOrder = signal<GeneratedOrder | null>(null);
+  readonly customerOrders = signal<GeneratedOrder[]>([]);
+  readonly customerOrdersTotal = computed(() =>
+    this.customerOrders().reduce((sum, item) => sum + item.totalPrice, 0)
+  );
   readonly unchangedOrderNotice = signal<string>('');
   readonly isSendingEmail = signal<boolean>(false);
   readonly emailStatusMessage = signal<string>('');
@@ -211,7 +220,7 @@ export class EmpanadaSelect {
       deliveryAddress: deliveryType === 'entrega' ? this.deliveryAddress().trim() : '',
       date: this.selectedDate().trim(),
       time: this.selectedTime().trim(),
-      email: this.customerEmail().trim(),
+      email: this.customerEmail().trim().toLowerCase(),
     };
   }
 
@@ -288,10 +297,11 @@ export class EmpanadaSelect {
     return errors;
   }
 
-  private async saveOrderToSupabase(order: GeneratedOrder): Promise<void> {
-    await this.orderService.insertEmpanadaOrder({
+  private async saveOrderToSupabase(order: GeneratedOrder): Promise<EmpanadaOrderRecord> {
+    return this.orderService.insertEmpanadaOrder({
       order_number: order.orderNumber,
       customer_name: order.customerName,
+      customer_email: order.email,
       flavor_value: order.flavorValue,
       flavor_label: order.flavorLabel,
       count: order.count,
@@ -301,7 +311,6 @@ export class EmpanadaSelect {
       delivery_address: order.deliveryType === 'entrega' ? order.deliveryAddress : null,
       order_date: order.date,
       order_time: order.time,
-      customer_email: order.email,
     });
   }
 
@@ -366,6 +375,17 @@ export class EmpanadaSelect {
 
     const dbSaved = dbResult.status === 'fulfilled';
     const emailSent = emailResult.status === 'fulfilled';
+
+    if (dbSaved) {
+      const savedRecord = dbResult.value;
+      const enrichedOrder: GeneratedOrder = {
+        ...order,
+        id: savedRecord.id,
+        customerId: savedRecord.customer_id,
+      };
+      this.generatedOrder.set(enrichedOrder);
+      this.customerOrders.update((prev) => [enrichedOrder, ...prev]);
+    }
 
     if (dbSaved && emailSent) {
       this.emailStatusType.set('success');
@@ -439,6 +459,20 @@ export class EmpanadaSelect {
     void this.processOrderSideEffects(newOrder);
   }
 
+  addAnotherOrderForCustomer(): void {
+    this.selectedFlavor.set('');
+    this.selectedCount.set(1);
+    this.selectedDeliveryType.set('');
+    this.deliveryAddress.set('');
+    this.selectedDate.set('');
+    this.selectedTime.set('');
+    this.validationErrors.set({});
+    this.unchangedOrderNotice.set('');
+    this.emailStatusMessage.set('');
+    this.emailStatusType.set('');
+    this.generatedOrder.set(null);
+  }
+
   resetOrder(): void {
     this.customerName.set('');
     this.selectedFlavor.set('');
@@ -453,5 +487,6 @@ export class EmpanadaSelect {
     this.emailStatusMessage.set('');
     this.emailStatusType.set('');
     this.generatedOrder.set(null);
+    this.customerOrders.set([]);
   }
 }

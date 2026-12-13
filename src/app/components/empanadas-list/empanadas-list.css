@@ -134,10 +134,20 @@
   border-bottom: 1px solid #ede0d9;
 }
 
-.order-number {
+.order-number,
+.order-code {
   font-weight: 700;
   font-size: 0.98rem;
   color: #881337;
+}
+
+.orders-count-badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background-color: #ffe4e6;
+  color: #9f1239;
 }
 
 .delivery-badge {
@@ -158,6 +168,27 @@
   margin: 0.3rem 0;
   font-size: 0.9rem;
   color: #374151;
+}
+
+.customer-orders-stack {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.single-order-block {
+  background-color: #ffffff;
+  border: 1px solid #ede0d9;
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+}
+
+.single-order-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.35rem;
 }
 
 .price-highlight {

@@ -11,7 +11,17 @@ import {
 import {
   GenerateEmpanadaOrder,
   EmpanadaOrderRecord,
-} from '../../services/generate-empanada-order'; // Adjust path to your service
+} from '../../services/generate-empanada-order';
+
+export interface CustomerOrdersCardGroup {
+  cardKey: string;
+  customerId: number | null;
+  customerName: string;
+  customerEmail: string;
+  orders: EmpanadaOrderRecord[];
+  totalPieces: number;
+  totalPrice: number;
+}
 
 @Component({
   selector: 'app-empanadas-list',
@@ -43,11 +53,45 @@ export class EmpanadasList implements OnInit {
       const matchesQuery =
         !query ||
         order.order_number.toLowerCase().includes(query) ||
+        order.customer_name.toLowerCase().includes(query) ||
         order.flavor_label.toLowerCase().includes(query) ||
-        order.customer_email.toLowerCase().includes(query);
+        order.customer_email.toLowerCase().includes(query) ||
+        String(order.customer_id ?? '').includes(query);
 
       return matchesDelivery && matchesQuery;
     });
+  });
+
+  // Group Orders Sharing the Same customer_id into One Card
+  readonly groupedCards = computed<CustomerOrdersCardGroup[]>(() => {
+    const map = new Map<string, CustomerOrdersCardGroup>();
+
+    for (const order of this.filteredOrders()) {
+      const hasCustomerId = order.customer_id !== null && order.customer_id !== undefined;
+      const cardKey = hasCustomerId
+        ? `customer-${order.customer_id}`
+        : `order-${order.id}`;
+
+      let group = map.get(cardKey);
+      if (!group) {
+        group = {
+          cardKey,
+          customerId: hasCustomerId ? order.customer_id : null,
+          customerName: order.customer_name?.trim() || '—',
+          customerEmail: order.customer_email || '—',
+          orders: [],
+          totalPieces: 0,
+          totalPrice: 0,
+        };
+        map.set(cardKey, group);
+      }
+
+      group.orders.push(order);
+      group.totalPieces += Number(order.count);
+      group.totalPrice += Number(order.total_price);
+    }
+
+    return Array.from(map.values());
   });
 
   // Summary Metrics

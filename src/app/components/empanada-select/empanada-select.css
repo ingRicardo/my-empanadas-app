@@ -140,7 +140,8 @@ label {
 }
 
 .generate-order-btn,
-.reset-order-btn {
+.reset-order-btn,
+.add-another-btn {
   padding: 0.7rem 1.4rem;
   font-size: 0.95rem;
   font-weight: 600;
@@ -152,7 +153,8 @@ label {
 }
 
 .generate-order-btn:active:not(:disabled),
-.reset-order-btn:active:not(:disabled) {
+.reset-order-btn:active:not(:disabled),
+.add-another-btn:active:not(:disabled) {
   transform: scale(0.98);
 }
 
@@ -165,6 +167,16 @@ label {
   background-color: #9f1239;
 }
 
+.add-another-btn {
+  background-color: #fff1f2;
+  color: #9f1239;
+  border: 1px solid #fecdd3;
+}
+
+.add-another-btn:hover:not(:disabled) {
+  background-color: #ffe4e6;
+}
+
 .reset-order-btn {
   background-color: #f3f4f6;
   color: #374151;
@@ -175,7 +187,8 @@ label {
 }
 
 .generate-order-btn:disabled,
-.reset-order-btn:disabled {
+.reset-order-btn:disabled,
+.add-another-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -276,7 +289,8 @@ label {
   }
 
   .generate-order-btn,
-  .reset-order-btn {
+  .reset-order-btn,
+  .add-another-btn {
     width: 100%;
   }
 }
