@@ -100,10 +100,10 @@ export class EmpanadasList implements OnInit {
         ...order,
         status: currentStatus,
       });
-      group.totalPieces += Number(order.count);
 
-      // Only add price to Total cliente when status is NOT 'cerrado'
+      // Only add pieces and price when status is NOT 'cerrado'
       if (currentStatus !== 'cerrado') {
+        group.totalPieces += Number(order.count);
         group.totalPrice += Number(order.total_price);
       }
     }
@@ -111,9 +111,11 @@ export class EmpanadasList implements OnInit {
     return Array.from(map.values());
   });
 
-  // Summary Metrics
+  // Summary Metrics (exclude 'cerrado' orders from active piezas & total)
   readonly totalEmpanadasCount = computed<number>(() =>
-    this.filteredOrders().reduce((acc, order) => acc + order.count, 0)
+    this.filteredOrders()
+      .filter((order) => (order.status ?? 'abierto') !== 'cerrado')
+      .reduce((acc, order) => acc + Number(order.count), 0)
   );
 
   readonly totalRevenue = computed<number>(() =>
@@ -164,7 +166,7 @@ export class EmpanadasList implements OnInit {
     this.errorMessage.set(null);
     this.updatingOrderIds.update((ids) => [...ids, order.id]);
 
-    // Optimistic update so Total cliente updates immediately
+    // Optimistic update so Total cliente (piezas & price) updates immediately
     this.orders.update((list) =>
       list.map((item) =>
         item.id === order.id ? { ...item, status: nextStatus } : item
