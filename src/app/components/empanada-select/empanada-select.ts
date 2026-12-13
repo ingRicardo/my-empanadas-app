@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import {
   EmpanadaOrderRecord,
+  EmpanadaOrderStatus,
   GenerateEmpanadaOrder,
 } from '../../services/generate-empanada-order';
 
@@ -32,6 +33,7 @@ export interface GeneratedOrder extends OrderFormSnapshot {
   flavorLabel: string;
   unitPrice: number;
   totalPrice: number;
+  status: EmpanadaOrderStatus;
 }
 
 export interface OrderValidationErrors {
@@ -202,7 +204,9 @@ export class EmpanadaSelect {
   readonly generatedOrder = signal<GeneratedOrder | null>(null);
   readonly customerOrders = signal<GeneratedOrder[]>([]);
   readonly customerOrdersTotal = computed(() =>
-    this.customerOrders().reduce((sum, item) => sum + item.totalPrice, 0)
+    this.customerOrders()
+      .filter((item) => item.status !== 'cerrado')
+      .reduce((sum, item) => sum + item.totalPrice, 0)
   );
   readonly unchangedOrderNotice = signal<string>('');
   readonly isSendingEmail = signal<boolean>(false);
@@ -311,6 +315,7 @@ export class EmpanadaSelect {
       delivery_address: order.deliveryType === 'entrega' ? order.deliveryAddress : null,
       order_date: order.date,
       order_time: order.time,
+      status: order.status,
     });
   }
 
@@ -330,6 +335,7 @@ export class EmpanadaSelect {
       delivery_address: order.deliveryType === 'entrega' ? order.deliveryAddress : 'N/A',
       order_date: order.date,
       order_time: order.time,
+      status: order.status,
       message: [
         `Número de orden: ${order.orderNumber}`,
         `Cliente: ${order.customerName}`,
@@ -341,6 +347,7 @@ export class EmpanadaSelect {
         order.deliveryType === 'entrega' ? `Dirección: ${order.deliveryAddress}` : null,
         `Fecha: ${order.date}`,
         `Hora: ${order.time}`,
+        `Estatus: ${order.status}`,
         `Correo del cliente: ${order.email}`,
       ]
         .filter(Boolean)
@@ -382,6 +389,7 @@ export class EmpanadaSelect {
         ...order,
         id: savedRecord.id,
         customerId: savedRecord.customer_id,
+        status: savedRecord.status ?? 'abierto',
       };
       this.generatedOrder.set(enrichedOrder);
       this.customerOrders.update((prev) => [enrichedOrder, ...prev]);
@@ -453,6 +461,7 @@ export class EmpanadaSelect {
       date: snapshot.date,
       time: snapshot.time,
       email: snapshot.email,
+      status: 'abierto',
     };
 
     this.generatedOrder.set(newOrder);
