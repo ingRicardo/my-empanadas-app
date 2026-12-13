@@ -11,6 +11,7 @@ import {
 import {
   GenerateEmpanadaOrder,
   EmpanadaOrderRecord,
+  EmpanadaOrderStatus,
 } from '../../services/generate-empanada-order';
 
 export interface CustomerOrdersCardGroup {
@@ -37,18 +38,25 @@ export class EmpanadasList implements OnInit {
   // State Signals
   readonly orders = signal<EmpanadaOrderRecord[]>([]);
   readonly isLoading = signal<boolean>(false);
+  readonly updatingOrderIds = signal<number[]>([]);
   readonly errorMessage = signal<string | null>(null);
   readonly searchQuery = signal<string>('');
   readonly deliveryFilter = signal<string>('todos');
+  readonly statusFilter = signal<string>('todos');
 
   // Filtered Orders List
   readonly filteredOrders = computed<EmpanadaOrderRecord[]>(() => {
     const query = this.searchQuery().trim().toLowerCase();
     const delivery = this.deliveryFilter();
+    const status = this.statusFilter();
 
     return this.orders().filter((order) => {
+      const currentStatus: EmpanadaOrderStatus = order.status ?? 'abierto';
+
       const matchesDelivery =
         delivery === 'todos' || order.delivery_type.toLowerCase() === delivery;
+
+      const matchesStatus = status === 'todos' || currentStatus === status;
 
       const matchesQuery =
         !query ||
@@ -58,7 +66,7 @@ export class EmpanadasList implements OnInit {
         order.customer_email.toLowerCase().includes(query) ||
         String(order.customer_id ?? '').includes(query);
 
-      return matchesDelivery && matchesQuery;
+      return matchesDelivery && matchesStatus && matchesQuery;
     });
   });
 
@@ -86,9 +94,18 @@ export class EmpanadasList implements OnInit {
         map.set(cardKey, group);
       }
 
-      group.orders.push(order);
+      const currentStatus: EmpanadaOrderStatus = order.status ?? 'abierto';
+
+      group.orders.push({
+        ...order,
+        status: currentStatus,
+      });
       group.totalPieces += Number(order.count);
-      group.totalPrice += Number(order.total_price);
+
+      // Only add price to Total cliente when status is NOT 'cerrado'
+      if (currentStatus !== 'cerrado') {
+        group.totalPrice += Number(order.total_price);
+      }
     }
 
     return Array.from(map.values());
@@ -100,7 +117,9 @@ export class EmpanadasList implements OnInit {
   );
 
   readonly totalRevenue = computed<number>(() =>
-    this.filteredOrders().reduce((acc, order) => acc + Number(order.total_price), 0)
+    this.filteredOrders()
+      .filter((order) => (order.status ?? 'abierto') !== 'cerrado')
+      .reduce((acc, order) => acc + Number(order.total_price), 0)
   );
 
   ngOnInit(): void {
@@ -115,7 +134,12 @@ export class EmpanadasList implements OnInit {
 
     try {
       const data = await this.orderService.getEmpanadaOrders();
-      this.orders.set(data);
+      this.orders.set(
+        data.map((item) => ({
+          ...item,
+          status: item.status ?? 'abierto',
+        }))
+      );
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'No se pudieron cargar los pedidos.';
@@ -125,11 +149,62 @@ export class EmpanadasList implements OnInit {
     }
   }
 
+  isUpdatingOrder(orderId: number): boolean {
+    return this.updatingOrderIds().includes(orderId);
+  }
+
+  async onOrderStatusChange(order: EmpanadaOrderRecord, event: Event): Promise<void> {
+    const nextStatus = (event.target as HTMLSelectElement).value as EmpanadaOrderStatus;
+    const previousStatus: EmpanadaOrderStatus = order.status ?? 'abierto';
+
+    if (nextStatus === previousStatus) {
+      return;
+    }
+
+    this.errorMessage.set(null);
+    this.updatingOrderIds.update((ids) => [...ids, order.id]);
+
+    // Optimistic update so Total cliente updates immediately
+    this.orders.update((list) =>
+      list.map((item) =>
+        item.id === order.id ? { ...item, status: nextStatus } : item
+      )
+    );
+
+    try {
+      const updated = await this.orderService.updateEmpanadaOrderStatus(
+        order.id,
+        nextStatus
+      );
+      this.orders.update((list) =>
+        list.map((item) => (item.id === order.id ? updated : item))
+      );
+    } catch (err: unknown) {
+      // Revert on failure
+      this.orders.update((list) =>
+        list.map((item) =>
+          item.id === order.id ? { ...item, status: previousStatus } : item
+        )
+      );
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'No se pudo actualizar el estatus del pedido.';
+      this.errorMessage.set(message);
+    } finally {
+      this.updatingOrderIds.update((ids) => ids.filter((id) => id !== order.id));
+    }
+  }
+
   onSearchInput(event: Event): void {
     this.searchQuery.set((event.target as HTMLInputElement).value);
   }
 
   onDeliveryFilterChange(event: Event): void {
     this.deliveryFilter.set((event.target as HTMLSelectElement).value);
+  }
+
+  onStatusFilterChange(event: Event): void {
+    this.statusFilter.set((event.target as HTMLSelectElement).value);
   }
 }

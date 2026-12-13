@@ -34,12 +34,22 @@
       <option value="entrega">Entrega a domicilio</option>
     </select>
 
+    <select
+      class="filter-select"
+      [value]="statusFilter()"
+      (change)="onStatusFilterChange($event)"
+    >
+      <option value="todos">Todos los estatus</option>
+      <option value="abierto">Abierto</option>
+      <option value="cerrado">Cerrado</option>
+    </select>
+
     <div class="stats-pill">
       <span>Órdenes: <strong>{{ filteredOrders().length }}</strong></span>
       <span>•</span>
       <span>Piezas: <strong>{{ totalEmpanadasCount() }}</strong></span>
       <span>•</span>
-      <span>Total: <strong>${{ totalRevenue() }}</strong></span>
+      <span>Total activo: <strong>${{ totalRevenue() }}</strong></span>
     </div>
   </div>
 
@@ -76,31 +86,54 @@
           <div class="card-body">
             <p><strong>Nombre:</strong> {{ group.customerName }}</p>
             <p><strong>Email:</strong> {{ group.customerEmail }}</p>
-
-            @if (group.orders.length > 1) {
-              <p>
-                <strong>Total cliente:</strong> {{ group.totalPieces }} piezas =
-                <span class="price-highlight">${{ group.totalPrice }}</span>
-              </p>
-            }
+            <p>
+              <strong>Total cliente:</strong> {{ group.totalPieces }} piezas =
+              <span class="price-highlight">${{ group.totalPrice }}</span>
+            </p>
 
             <div class="customer-orders-stack">
               @for (order of group.orders; track order.id) {
-                <div class="single-order-block">
+                <div
+                  class="single-order-block"
+                  [class.order-closed]="order.status === 'cerrado'"
+                >
                   <div class="single-order-top">
                     <span class="order-code">{{ order.order_number }}</span>
-                    <span
-                      class="delivery-badge"
-                      [class.badge-delivery]="order.delivery_type === 'entrega'"
-                    >
-                      {{ order.delivery_type === 'entrega' ? 'Entrega' : 'Recoger' }}
-                    </span>
+
+                    <div class="order-badges">
+                      <select
+                        class="status-select"
+                        [class.status-abierto]="order.status === 'abierto'"
+                        [class.status-cerrado]="order.status === 'cerrado'"
+                        [value]="order.status"
+                        [disabled]="isUpdatingOrder(order.id)"
+                        (change)="onOrderStatusChange(order, $event)"
+                      >
+                        <option value="abierto">Abierto</option>
+                        <option value="cerrado">Cerrado</option>
+                      </select>
+
+                      <span
+                        class="delivery-badge"
+                        [class.badge-delivery]="order.delivery_type === 'entrega'"
+                      >
+                        {{ order.delivery_type === 'entrega' ? 'Entrega' : 'Recoger' }}
+                      </span>
+                    </div>
                   </div>
 
                   <p><strong>Sabor:</strong> {{ order.flavor_label }}</p>
                   <p>
                     <strong>Cantidad:</strong> {{ order.count }} × ${{ order.unit_price }} =
-                    <span class="price-highlight">${{ order.total_price }}</span>
+                    <span
+                      class="price-highlight"
+                      [class.price-excluded]="order.status === 'cerrado'"
+                    >
+                      ${{ order.total_price }}
+                    </span>
+                    @if (order.status === 'cerrado') {
+                      <span class="closed-note">(no incluido en total)</span>
+                    }
                   </p>
                   <p><strong>Fecha y hora:</strong> {{ order.order_date }} — {{ order.order_time }}</p>
 

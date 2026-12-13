@@ -2,6 +2,8 @@ import { isPlatformBrowser } from '@angular/common';
 import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
+export type EmpanadaOrderStatus = 'abierto' | 'cerrado';
+
 export interface EmpanadaCustomerRecord {
   id: number;
   customer_name: string;
@@ -12,6 +14,7 @@ export interface EmpanadaCustomerRecord {
 export interface EmpanadaOrderRecord extends EmpanadaOrderInsert {
   id: number;
   customer_id: number;
+  status: EmpanadaOrderStatus;
   created_at: string;
 }
 
@@ -29,6 +32,7 @@ export interface EmpanadaOrderInsert {
   delivery_address: string | null;
   order_date: string;
   order_time: string;
+  status?: EmpanadaOrderStatus;
 }
 
 export interface CakeOrderInsert {
@@ -130,6 +134,7 @@ export class GenerateEmpanadaOrder {
       delivery_address: order.delivery_address,
       order_date: order.order_date,
       order_time: order.order_time,
+      status: order.status ?? 'abierto',
     };
 
     const { data, error } = await this.client
@@ -140,6 +145,28 @@ export class GenerateEmpanadaOrder {
 
     if (error) {
       throw new Error(`Supabase insert failed: ${error.message}`);
+    }
+
+    return data as EmpanadaOrderRecord;
+  }
+
+  async updateEmpanadaOrderStatus(
+    orderId: number,
+    status: EmpanadaOrderStatus
+  ): Promise<EmpanadaOrderRecord> {
+    if (!this.client) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
+
+    const { data, error } = await this.client
+      .from('empanada_orders')
+      .update({ status })
+      .eq('id', orderId)
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(`Error al actualizar estatus: ${error.message}`);
     }
 
     return data as EmpanadaOrderRecord;
