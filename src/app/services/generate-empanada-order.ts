@@ -2,14 +2,24 @@ import { isPlatformBrowser } from '@angular/common';
 import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
+export interface EmpanadaCustomerRecord {
+  id: number;
+  customer_name: string;
+  customer_email: string;
+  created_at: string;
+}
+
 export interface EmpanadaOrderRecord extends EmpanadaOrderInsert {
-  id: string;
+  id: number;
+  customer_id: number;
   created_at: string;
 }
 
 export interface EmpanadaOrderInsert {
+  customer_id?: number;
   order_number: string;
   customer_name: string;
+  customer_email: string;
   flavor_value: string;
   flavor_label: string;
   count: number;
@@ -19,7 +29,6 @@ export interface EmpanadaOrderInsert {
   delivery_address: string | null;
   order_date: string;
   order_time: string;
-  customer_email: string;
 }
 
 export interface CakeOrderInsert {
@@ -55,7 +64,6 @@ export class GenerateEmpanadaOrder {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
-  // SSR-safe client initialization (prevents Node 20 WebSocket errors during SSR)
   readonly client: SupabaseClient | null = this.isBrowser
     ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         realtime: {
@@ -66,16 +74,75 @@ export class GenerateEmpanadaOrder {
       })
     : null;
 
-  async insertEmpanadaOrder(order: EmpanadaOrderInsert): Promise<void> {
+  async upsertEmpanadaCustomer(
+    customerName: string,
+    customerEmail: string
+  ): Promise<EmpanadaCustomerRecord> {
     if (!this.client) {
       throw new Error('Supabase client is only available in the browser.');
     }
 
-    const { error } = await this.client.from('empanada_orders').insert(order);
+    const normalizedEmail = customerEmail.trim().toLowerCase();
+    const normalizedName = customerName.trim();
+
+    const { data, error } = await this.client
+      .from('empanada_customers')
+      .upsert(
+        {
+          customer_name: normalizedName,
+          customer_email: normalizedEmail,
+        },
+        {
+          onConflict: 'customer_email',
+        }
+      )
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(`Error al guardar cliente: ${error.message}`);
+    }
+
+    return data as EmpanadaCustomerRecord;
+  }
+
+  async insertEmpanadaOrder(order: EmpanadaOrderInsert): Promise<EmpanadaOrderRecord> {
+    if (!this.client) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
+
+    const customer = await this.upsertEmpanadaCustomer(
+      order.customer_name,
+      order.customer_email
+    );
+
+    const payload: EmpanadaOrderInsert = {
+      customer_id: customer.id,
+      order_number: order.order_number,
+      customer_name: customer.customer_name,
+      customer_email: customer.customer_email,
+      flavor_value: order.flavor_value,
+      flavor_label: order.flavor_label,
+      count: order.count,
+      unit_price: order.unit_price,
+      total_price: order.total_price,
+      delivery_type: order.delivery_type,
+      delivery_address: order.delivery_address,
+      order_date: order.order_date,
+      order_time: order.order_time,
+    };
+
+    const { data, error } = await this.client
+      .from('empanada_orders')
+      .insert(payload)
+      .select()
+      .single();
 
     if (error) {
       throw new Error(`Supabase insert failed: ${error.message}`);
     }
+
+    return data as EmpanadaOrderRecord;
   }
 
   async insertCakeOrder(order: CakeOrderInsert): Promise<CakeOrderRecord> {
@@ -96,7 +163,6 @@ export class GenerateEmpanadaOrder {
     return data as CakeOrderRecord;
   }
 
-  //empanada orders
   async getEmpanadaOrders(): Promise<EmpanadaOrderRecord[]> {
     if (!this.client) {
       return [];
@@ -109,6 +175,24 @@ export class GenerateEmpanadaOrder {
 
     if (error) {
       throw new Error(`Error al cargar pedidos de empanadas: ${error.message}`);
+    }
+
+    return (data ?? []) as EmpanadaOrderRecord[];
+  }
+
+  async getOrdersByCustomerEmail(email: string): Promise<EmpanadaOrderRecord[]> {
+    if (!this.client) {
+      return [];
+    }
+
+    const { data, error } = await this.client
+      .from('empanada_orders')
+      .select('*')
+      .eq('customer_email', email.trim().toLowerCase())
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      throw new Error(`Error al cargar pedidos del cliente: ${error.message}`);
     }
 
     return (data ?? []) as EmpanadaOrderRecord[];

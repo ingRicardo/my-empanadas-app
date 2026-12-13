@@ -223,6 +223,16 @@
       >
         Limpiar pedido
       </button>
+      @if (generatedOrder()) {
+        <button
+          type="button"
+          class="add-another-btn"
+          [disabled]="isSendingEmail()"
+          (click)="addAnotherOrderForCustomer()"
+        >
+          Agregar otro pedido
+        </button>
+      }
       <button
         type="button"
         class="generate-order-btn"
@@ -268,6 +278,9 @@
           <p><strong>Correo electrónico:</strong> {{ order.email }}</p>
           <p><strong>Fecha:</strong> {{ order.date }}</p>
           <p><strong>Hora:</strong> {{ order.time }}</p>
+          @if (order.customerId) {
+            <p><strong>ID Cliente:</strong> #{{ order.customerId }}</p>
+          }
           @if (order.deliveryType === 'entrega') {
             <p class="full-width"><strong>Dirección de entrega:</strong> {{ order.deliveryAddress }}</p>
           }
@@ -275,6 +288,25 @@
         <div class="summary-total">
           <strong>Cálculo total:</strong> {{ order.count }} × ${{ order.unitPrice }} =
           <span class="total-amount">${{ order.totalPrice }}</span>
+        </div>
+      </div>
+    }
+
+    <!-- Pedidos del mismo cliente en esta sesión -->
+    @if (customerOrders().length > 1) {
+      <div class="order-summary">
+        <h3>Pedidos de {{ customerName() }} ({{ customerOrders().length }})</h3>
+        <div class="summary-grid">
+          @for (item of customerOrders(); track item.orderNumber) {
+            <p>
+              <strong>{{ item.orderNumber }}:</strong> {{ item.count }} × {{ item.flavorLabel }}
+              (${{ item.totalPrice }})
+            </p>
+          }
+        </div>
+        <div class="summary-total">
+          <strong>Total acumulado del cliente:</strong>
+          <span class="total-amount">${{ customerOrdersTotal() }}</span>
         </div>
       </div>
     }
