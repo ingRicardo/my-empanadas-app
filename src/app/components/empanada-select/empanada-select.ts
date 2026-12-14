@@ -191,6 +191,10 @@ export class EmpanadaSelect {
     { label: '06:00 PM', value: '18:00' },
     { label: '06:30 PM', value: '18:30' },
     { label: '07:00 PM', value: '19:00' },
+    { label: '07:30 PM', value: '19:30' },
+    { label: '08:00 PM', value: '20:00' },
+    { label: '08:30 PM', value: '20:30' },
+    { label: '09:00 PM', value: '21:00' },
   ]);
 
   readonly selectedTime = signal<string>('');
