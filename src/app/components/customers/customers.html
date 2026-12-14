@@ -123,13 +123,17 @@
   } @else {
     <div class="customers-grid">
       @for (customer of filteredCustomers(); track customer.id) {
-        <article class="customer-card">
+        <article
+          class="customer-card"
+          [class.card-confirming]="confirmingDeleteId() === customer.id"
+        >
           <div class="card-header">
             <span class="customer-id">Cliente #{{ customer.id }}</span>
             <div class="card-actions">
               <button
                 type="button"
                 class="btn-edit"
+                [disabled]="deletingId() === customer.id"
                 (click)="startEdit(customer)"
               >
                 Editar
@@ -137,8 +141,8 @@
               <button
                 type="button"
                 class="btn-delete"
-                [disabled]="deletingId() === customer.id"
-                (click)="deleteCustomer(customer)"
+                [disabled]="deletingId() === customer.id || confirmingDeleteId() === customer.id"
+                (click)="requestDelete(customer)"
               >
                 {{ deletingId() === customer.id ? 'Eliminando...' : 'Eliminar' }}
               </button>
@@ -150,6 +154,32 @@
             <p><strong>Email:</strong> {{ customer.customer_email || '—' }}</p>
             <p><strong>Teléfono:</strong> {{ customer.phone_number || '—' }}</p>
           </div>
+
+          <!-- Delete Confirmation Alert -->
+          @if (confirmingDeleteId() === customer.id) {
+            <div class="delete-confirm-box" role="alertdialog" aria-label="Confirmar eliminación">
+              <p class="confirm-text">
+                ¿Seguro que deseas eliminar a <strong>{{ customer.customer_name }}</strong> y
+                <strong>todas sus órdenes relacionadas</strong>? Esta acción no se puede deshacer.
+              </p>
+              <div class="confirm-actions">
+                <button
+                  type="button"
+                  class="btn-confirm-delete"
+                  (click)="confirmDeleteCustomer(customer)"
+                >
+                  Sí, eliminar todo
+                </button>
+                <button
+                  type="button"
+                  class="btn-cancel-delete"
+                  (click)="cancelDelete()"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          }
         </article>
       }
     </div>

@@ -200,6 +200,12 @@
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.customer-card.card-confirming {
+  border-color: #fca5a5;
+  background-color: #fff5f5;
 }
 
 .card-header {
@@ -239,7 +245,7 @@
   border-color: #fecdd3;
 }
 
-.btn-edit:hover {
+.btn-edit:hover:not(:disabled) {
   background-color: #fecdd3;
 }
 
@@ -253,6 +259,7 @@
   background-color: #fee2e2;
 }
 
+.btn-edit:disabled,
 .btn-delete:disabled,
 .btn-primary:disabled,
 .btn-secondary:disabled {
@@ -265,6 +272,60 @@
   font-size: 0.9rem;
   color: #374151;
   word-break: break-word;
+}
+
+/* Inline Delete Confirmation Alert */
+.delete-confirm-box {
+  margin-top: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  background-color: #fef2f2;
+  border: 1px solid #f87171;
+  border-radius: 8px;
+}
+
+.confirm-text {
+  margin: 0 0 0.65rem;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: #991b1b;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.btn-confirm-delete {
+  padding: 0.38rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: none;
+  background-color: #dc2626;
+  color: #ffffff;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn-confirm-delete:hover {
+  background-color: #b91c1c;
+}
+
+.btn-cancel-delete {
+  padding: 0.38rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  color: #374151;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn-cancel-delete:hover {
+  background-color: #f3f4f6;
 }
 
 .empty-state {
