@@ -36,6 +36,7 @@ export class Customers implements OnInit {
   readonly customers = signal<EmpanadaCustomerRecord[]>([]);
   readonly isLoading = signal<boolean>(false);
   readonly isSaving = signal<boolean>(false);
+  readonly confirmingDeleteId = signal<number | null>(null);
   readonly deletingId = signal<number | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly statusMessage = signal<string | null>(null);
@@ -107,6 +108,7 @@ export class Customers implements OnInit {
   }
 
   startEdit(customer: EmpanadaCustomerRecord): void {
+    this.confirmingDeleteId.set(null);
     this.editingCustomerId.set(customer.id);
     this.customerName.set(customer.customer_name ?? '');
     this.customerEmail.set(customer.customer_email ?? '');
@@ -122,6 +124,19 @@ export class Customers implements OnInit {
     this.customerEmail.set('');
     this.phoneNumber.set('');
     this.formErrors.set({});
+  }
+
+  requestDelete(customer: EmpanadaCustomerRecord): void {
+    if (this.deletingId() !== null) {
+      return;
+    }
+    this.errorMessage.set(null);
+    this.statusMessage.set(null);
+    this.confirmingDeleteId.set(customer.id);
+  }
+
+  cancelDelete(): void {
+    this.confirmingDeleteId.set(null);
   }
 
   async saveCustomer(): Promise<void> {
@@ -178,12 +193,13 @@ export class Customers implements OnInit {
     }
   }
 
-  async deleteCustomer(customer: EmpanadaCustomerRecord): Promise<void> {
+  async confirmDeleteCustomer(customer: EmpanadaCustomerRecord): Promise<void> {
     if (this.deletingId() !== null) {
       return;
     }
 
     this.deletingId.set(customer.id);
+    this.confirmingDeleteId.set(null);
     this.errorMessage.set(null);
     this.statusMessage.set(null);
 
@@ -194,7 +210,7 @@ export class Customers implements OnInit {
         this.cancelEdit();
       }
       this.statusMessage.set(
-        `Cliente #${customer.id} y todas sus órdenes relacionadas fueron eliminados.`
+        `Cliente #${customer.id} (${customer.customer_name}) y todas sus órdenes relacionadas fueron eliminados.`
       );
     } catch (err: unknown) {
       this.errorMessage.set(
