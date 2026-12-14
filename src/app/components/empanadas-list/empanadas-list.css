@@ -634,12 +634,34 @@
 
 .error-banner {
   margin-bottom: 1.25rem;
-  padding: 0.9rem 1rem;
+  padding: 0.75rem 0.95rem;
   background-color: #fef2f2;
   border: 1px solid #fca5a5;
   color: #b91c1c;
   border-radius: 8px;
   font-size: 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-close-error {
+  border: none;
+  background: transparent;
+  color: #b91c1c;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-close-error:hover {
+  background-color: #fee2e2;
+  color: #7f1d1d;
 }
 
 @media (max-width: 760px) {

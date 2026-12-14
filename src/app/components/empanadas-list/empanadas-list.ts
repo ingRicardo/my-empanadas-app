@@ -65,7 +65,7 @@ export class EmpanadasList implements OnInit {
   readonly deliveryFilter = signal<string>('todos');
   readonly statusFilter = signal<string>('todos');
 
-  // Daily Batch & Live Sales Money Tracking State
+  // Daily Batch & Live Sales Money Tracking State (no defaults for flavor, made count, or quantity)
   readonly batchFlavors = signal<BatchFlavorOption[]>([
     { label: 'Piña', value: 'pina' },
     { label: 'Manzana', value: 'manzana' },
@@ -77,10 +77,10 @@ export class EmpanadasList implements OnInit {
     { label: 'Fresa', value: 'fresa' },
   ]);
   readonly selectedBatchDate = signal<string>(formatLocalDate(new Date()));
-  readonly batchFlavorValue = signal<string>('Calabaza');
-  readonly batchMadeCount = signal<number>(12);
+  readonly batchFlavorValue = signal<string>('');
+  readonly batchMadeCount = signal<number | null>(null);
   readonly batchUnitPrice = signal<number>(20);
-  readonly subtractAmount = signal<number>(1);
+  readonly subtractAmount = signal<number | null>(null);
   readonly dailyBatches = signal<EmpanadaDailyBatchRecord[]>([]);
   readonly isSavingBatch = signal<boolean>(false);
   readonly updatingBatchIds = signal<number[]>([]);
@@ -116,6 +116,11 @@ export class EmpanadasList implements OnInit {
       0
     )
   );
+
+  readonly effectiveSubtractAmount = computed<number>(() => {
+    const qty = this.subtractAmount();
+    return qty !== null && Number.isFinite(qty) && qty >= 1 ? Math.floor(qty) : 1;
+  });
 
   // Filtered Orders List
   readonly filteredOrders = computed<EmpanadaOrderRecord[]>(() => {
@@ -248,6 +253,10 @@ export class EmpanadasList implements OnInit {
     return Math.abs(value);
   }
 
+  clearError(): void {
+    this.errorMessage.set(null);
+  }
+
   getBatchUnitPrice(batch: EmpanadaDailyBatchRecord): number {
     const recordPrice = Number(batch.unit_price);
     if (Number.isFinite(recordPrice) && recordPrice > 0) {
@@ -300,6 +309,12 @@ export class EmpanadasList implements OnInit {
   onBatchFlavorChange(event: Event): void {
     const val = (event.target as HTMLSelectElement).value;
     this.batchFlavorValue.set(val);
+    this.errorMessage.set(null);
+
+    if (!val) {
+      this.batchMadeCount.set(null);
+      return;
+    }
 
     const existing = this.dailyBatches().find((b) => b.flavor_value === val);
     if (existing) {
@@ -307,12 +322,19 @@ export class EmpanadasList implements OnInit {
       if (existing.unit_price && existing.unit_price > 0) {
         this.batchUnitPrice.set(existing.unit_price);
       }
+    } else {
+      this.batchMadeCount.set(null);
     }
   }
 
   onBatchMadeCountInput(event: Event): void {
-    const parsed = Number((event.target as HTMLInputElement).value);
-    this.batchMadeCount.set(Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 0);
+    const raw = (event.target as HTMLInputElement).value.trim();
+    if (raw === '') {
+      this.batchMadeCount.set(null);
+      return;
+    }
+    const parsed = Number(raw);
+    this.batchMadeCount.set(Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : null);
   }
 
   onBatchUnitPriceInput(event: Event): void {
@@ -329,8 +351,13 @@ export class EmpanadasList implements OnInit {
   }
 
   onSubtractAmountInput(event: Event): void {
-    const parsed = Number((event.target as HTMLInputElement).value);
-    this.subtractAmount.set(Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : 1);
+    const raw = (event.target as HTMLInputElement).value.trim();
+    if (raw === '') {
+      this.subtractAmount.set(null);
+      return;
+    }
+    const parsed = Number(raw);
+    this.subtractAmount.set(Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : null);
   }
 
   async saveDailyBatch(): Promise<void> {
@@ -338,10 +365,21 @@ export class EmpanadasList implements OnInit {
       return;
     }
 
-    const flavorVal = this.batchFlavorValue();
+    const flavorVal = this.batchFlavorValue().trim();
+    if (!flavorVal) {
+      this.errorMessage.set('Selecciona un sabor antes de guardar el lote.');
+      return;
+    }
+
+    const rawMade = this.batchMadeCount();
+    if (rawMade === null || !Number.isFinite(rawMade) || rawMade < 0) {
+      this.errorMessage.set('Ingresa la cantidad de piezas hechas antes de guardar el lote.');
+      return;
+    }
+
     const flavorObj = this.batchFlavors().find((f) => f.value === flavorVal);
     const flavorLabel = flavorObj?.label ?? flavorVal;
-    const madeCount = Math.max(0, Math.floor(this.batchMadeCount()));
+    const madeCount = Math.floor(rawMade);
     const unitPrice = Math.max(0, Number(this.batchUnitPrice()) || 20);
     const existingBatch = this.dailyBatches().find((b) => b.flavor_value === flavorVal);
 
@@ -373,6 +411,10 @@ export class EmpanadasList implements OnInit {
         }
         return list.map((item, i) => (i === idx ? hydrated : item));
       });
+
+      // Reset flavor & pieces inputs back to empty after saving
+      this.batchFlavorValue.set('');
+      this.batchMadeCount.set(null);
 
       this.batchStatusMessage.set(
         `Lote guardado: ${hydrated.made_count} piezas de ${hydrated.flavor_label} ($${unitPrice} c/u).`
