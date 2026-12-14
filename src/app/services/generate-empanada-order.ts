@@ -8,12 +8,14 @@ export interface EmpanadaCustomerRecord {
   id: number;
   customer_name: string;
   customer_email: string;
+  phone_number?: string | null;
   created_at: string;
 }
 
 export interface EmpanadaOrderRecord extends EmpanadaOrderInsert {
   id: number;
   customer_id: number;
+  phone_number?: string | null;
   status: EmpanadaOrderStatus;
   created_at: string;
 }
@@ -23,6 +25,7 @@ export interface EmpanadaOrderInsert {
   order_number: string;
   customer_name: string;
   customer_email: string;
+  phone_number?: string | null;
   flavor_value: string;
   flavor_label: string;
   count: number;
@@ -80,7 +83,8 @@ export class GenerateEmpanadaOrder {
 
   async upsertEmpanadaCustomer(
     customerName: string,
-    customerEmail: string
+    customerEmail: string,
+    phoneNumber?: string | null
   ): Promise<EmpanadaCustomerRecord> {
     if (!this.client) {
       throw new Error('Supabase client is only available in the browser.');
@@ -88,18 +92,26 @@ export class GenerateEmpanadaOrder {
 
     const normalizedEmail = customerEmail.trim().toLowerCase();
     const normalizedName = customerName.trim();
+    const normalizedPhone = phoneNumber?.trim() || null;
+
+    const recordToSave: {
+      customer_name: string;
+      customer_email: string;
+      phone_number?: string | null;
+    } = {
+      customer_name: normalizedName,
+      customer_email: normalizedEmail,
+    };
+
+    if (normalizedPhone !== null) {
+      recordToSave.phone_number = normalizedPhone;
+    }
 
     const { data, error } = await this.client
       .from('empanada_customers')
-      .upsert(
-        {
-          customer_name: normalizedName,
-          customer_email: normalizedEmail,
-        },
-        {
-          onConflict: 'customer_email',
-        }
-      )
+      .upsert(recordToSave, {
+        onConflict: 'customer_email',
+      })
       .select()
       .single();
 
@@ -117,8 +129,12 @@ export class GenerateEmpanadaOrder {
 
     const customer = await this.upsertEmpanadaCustomer(
       order.customer_name,
-      order.customer_email
+      order.customer_email,
+      order.phone_number
     );
+
+    const resolvedPhone =
+      order.phone_number?.trim() || customer.phone_number?.trim() || null;
 
     const payload: EmpanadaOrderInsert = {
       customer_id: customer.id,
@@ -147,7 +163,10 @@ export class GenerateEmpanadaOrder {
       throw new Error(`Supabase insert failed: ${error.message}`);
     }
 
-    return data as EmpanadaOrderRecord;
+    return {
+      ...(data as EmpanadaOrderRecord),
+      phone_number: resolvedPhone,
+    };
   }
 
   async updateEmpanadaOrderStatus(
@@ -204,7 +223,39 @@ export class GenerateEmpanadaOrder {
       throw new Error(`Error al cargar pedidos de empanadas: ${error.message}`);
     }
 
-    return (data ?? []) as EmpanadaOrderRecord[];
+    const orders = (data ?? []) as EmpanadaOrderRecord[];
+
+    const { data: customersData, error: customersError } = await this.client
+      .from('empanada_customers')
+      .select('id, customer_email, phone_number');
+
+    if (customersError || !customersData) {
+      return orders;
+    }
+
+    const phoneById = new Map<number, string | null>();
+    const phoneByEmail = new Map<string, string | null>();
+
+    for (const cust of customersData as Array<{
+      id: number;
+      customer_email: string;
+      phone_number?: string | null;
+    }>) {
+      const phone = cust.phone_number?.trim() || null;
+      phoneById.set(cust.id, phone);
+      if (cust.customer_email) {
+        phoneByEmail.set(cust.customer_email.trim().toLowerCase(), phone);
+      }
+    }
+
+    return orders.map((order) => ({
+      ...order,
+      phone_number:
+        order.phone_number?.trim() ||
+        phoneById.get(order.customer_id) ||
+        phoneByEmail.get(order.customer_email?.trim().toLowerCase() ?? '') ||
+        null,
+    }));
   }
 
   async getOrdersByCustomerEmail(email: string): Promise<EmpanadaOrderRecord[]> {

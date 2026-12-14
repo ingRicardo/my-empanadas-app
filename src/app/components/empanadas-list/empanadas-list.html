@@ -19,7 +19,7 @@
     <input
       type="search"
       class="search-input"
-      placeholder="Buscar por # orden, nombre, sabor o correo..."
+      placeholder="Buscar por # orden, nombre, teléfono, sabor o correo..."
       [value]="searchQuery()"
       (input)="onSearchInput($event)"
     />
@@ -85,6 +85,7 @@
 
           <div class="card-body">
             <p><strong>Nombre:</strong> {{ group.customerName }}</p>
+            <p><strong>Teléfono:</strong> {{ group.customerPhone }}</p>
             <p><strong>Email:</strong> {{ group.customerEmail }}</p>
             <p>
               <strong>Total cliente:</strong> {{ group.totalPieces }} piezas =
