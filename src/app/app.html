@@ -1,10 +1,44 @@
-<h1>Empanadas App</h1>
+<header class="navbar">
+  <div class="navbar-inner">
+    <a routerLink="/" class="navbar-brand">
+      <span class="brand-badge">🥟</span>
+      <span class="brand-title">Empanadas App</span>
+    </a>
 
-<nav style="margin-bottom: 20px;">
-  <a routerLink="/" routerLinkActive="active" style="margin-right: 15px;">Home</a>
-  <a routerLink="/empanadas-orders" routerLinkActive="active" style="margin-left: 15px;">Empanadas Orders</a>
-  <a routerLink="/cake-orders" routerLinkActive="active" style="margin-left: 15px;">Cake Orders</a>
-  <a routerLink="/customers" routerLinkActive="active" style="margin-left: 15px;">Customers</a>
-</nav>
+    <nav class="navbar-links" aria-label="Navegación principal">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="nav-link"
+      >
+        Home
+      </a>
+      <a
+        routerLink="/empanadas-orders"
+        routerLinkActive="active"
+        class="nav-link"
+      >
+        Empanadas Orders
+      </a>
+      <a
+        routerLink="/cake-orders"
+        routerLinkActive="active"
+        class="nav-link"
+      >
+        Cake Orders
+      </a>
+      <a
+        routerLink="/customers"
+        routerLinkActive="active"
+        class="nav-link"
+      >
+        Customers
+      </a>
+    </nav>
+  </div>
+</header>
 
-<router-outlet />
+<main class="page-content">
+  <router-outlet />
+</main>
