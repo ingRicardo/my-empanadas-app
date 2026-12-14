@@ -12,6 +12,12 @@ export interface EmpanadaCustomerRecord {
   created_at: string;
 }
 
+export interface EmpanadaCustomerInput {
+  customer_name: string;
+  customer_email: string;
+  phone_number?: string | null;
+}
+
 export interface EmpanadaOrderRecord extends EmpanadaOrderInsert {
   id: number;
   customer_id: number;
@@ -80,6 +86,126 @@ export class GenerateEmpanadaOrder {
         },
       })
     : null;
+
+  async getEmpanadaCustomers(): Promise<EmpanadaCustomerRecord[]> {
+    if (!this.client) {
+      return [];
+    }
+
+    const { data, error } = await this.client
+      .from('empanada_customers')
+      .select('*')
+      .order('id', { ascending: false });
+
+    if (error) {
+      throw new Error(`Error al cargar clientes: ${error.message}`);
+    }
+
+    return (data ?? []) as EmpanadaCustomerRecord[];
+  }
+
+  async createEmpanadaCustomer(
+    input: EmpanadaCustomerInput
+  ): Promise<EmpanadaCustomerRecord> {
+    if (!this.client) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
+
+    const normalizedName = input.customer_name.trim();
+    const normalizedEmail = input.customer_email.trim().toLowerCase();
+    const normalizedPhone = input.phone_number?.trim() || null;
+
+    const { data, error } = await this.client
+      .from('empanada_customers')
+      .insert({
+        customer_name: normalizedName,
+        customer_email: normalizedEmail,
+        phone_number: normalizedPhone,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(`Error al crear cliente: ${error.message}`);
+    }
+
+    return data as EmpanadaCustomerRecord;
+  }
+
+  async updateEmpanadaCustomer(
+    customerId: number,
+    input: EmpanadaCustomerInput
+  ): Promise<EmpanadaCustomerRecord> {
+    if (!this.client) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
+
+    const normalizedName = input.customer_name.trim();
+    const normalizedEmail = input.customer_email.trim().toLowerCase();
+    const normalizedPhone = input.phone_number?.trim() || null;
+
+    const { data, error } = await this.client
+      .from('empanada_customers')
+      .update({
+        customer_name: normalizedName,
+        customer_email: normalizedEmail,
+        phone_number: normalizedPhone,
+      })
+      .eq('id', customerId)
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(`Error al actualizar cliente: ${error.message}`);
+    }
+
+    return data as EmpanadaCustomerRecord;
+  }
+
+  async deleteEmpanadaCustomer(
+    customer: Pick<EmpanadaCustomerRecord, 'id' | 'customer_email'>
+  ): Promise<void> {
+    if (!this.client) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
+
+    // 1. Delete orders linked by customer_id
+    const { error: deleteByIdError } = await this.client
+      .from('empanada_orders')
+      .delete()
+      .eq('customer_id', customer.id);
+
+    if (deleteByIdError) {
+      throw new Error(
+        `Error al eliminar órdenes del cliente: ${deleteByIdError.message}`
+      );
+    }
+
+    // 2. Also delete any matching orders by customer_email
+    const normalizedEmail = customer.customer_email?.trim().toLowerCase();
+    if (normalizedEmail) {
+      const { error: deleteByEmailError } = await this.client
+        .from('empanada_orders')
+        .delete()
+        .ilike('customer_email', normalizedEmail);
+
+      if (deleteByEmailError) {
+        throw new Error(
+          `Error al eliminar órdenes relacionadas por correo: ${deleteByEmailError.message}`
+        );
+      }
+    }
+
+    // 3. Delete the customer record
+    const { error: deleteCustomerError } = await this.client
+      .from('empanada_customers')
+      .delete()
+      .eq('id', customer.id);
+
+    if (deleteCustomerError) {
+      throw new Error(`Error al eliminar cliente: ${deleteCustomerError.message}`);
+    }
+  }
 
   async upsertEmpanadaCustomer(
     customerName: string,
