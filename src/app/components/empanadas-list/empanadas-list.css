@@ -6,6 +6,12 @@
   box-sizing: border-box;
 }
 
+:host *,
+:host *::before,
+:host *::after {
+  box-sizing: border-box;
+}
+
 .list-container {
   max-width: 900px;
   margin: 0 auto;
@@ -14,6 +20,7 @@
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.06), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
   padding: 2rem;
   border: 1px solid #f3e8e2;
+  overflow: hidden;
 }
 
 .list-header {
@@ -80,6 +87,7 @@
   background-color: #ffffff;
   color: #111827;
   font-family: inherit;
+  min-width: 0;
 }
 
 .search-input {
@@ -103,6 +111,7 @@
   border-radius: 8px;
   font-size: 0.88rem;
   color: #4b5563;
+  flex-wrap: wrap;
 }
 
 .stats-pill strong {
@@ -177,10 +186,386 @@
   color: #6b7280;
 }
 
+/* Daily Batch Production & Live Sales Money Panel */
+.daily-batch-panel {
+  margin-bottom: 1.5rem;
+  padding: 1.15rem 1.25rem;
+  background-color: #fdf8f6;
+  border: 1px solid #f3e8e2;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.batch-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.batch-panel-header h2 {
+  margin: 0 0 0.2rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #881337;
+}
+
+.batch-panel-header p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.batch-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.batch-money-card {
+  background-color: #ffffff;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  padding: 0.5rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.money-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #166534;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.money-value-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.money-total {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #065f46;
+}
+
+.money-delta {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.money-delta.money-delta-negative {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.money-sub {
+  font-size: 0.74rem;
+  color: #6b7280;
+}
+
+.batch-totals-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.8rem;
+  margin-bottom: 0.9rem;
+  background-color: #ffffff;
+  border: 1px solid #ede0d9;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  color: #4b5563;
+  flex-wrap: wrap;
+}
+
+.batch-totals-bar strong {
+  color: #881337;
+}
+
+.btn-remove-entire-batch {
+  padding: 0.45rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1px solid #fca5a5;
+  background-color: #fef2f2;
+  color: #b91c1c;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn-remove-entire-batch:hover:not(:disabled) {
+  background-color: #fee2e2;
+}
+
+.btn-remove-entire-batch:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.entire-batch-confirm {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 8px;
+  background-color: #fef2f2;
+  border: 1px solid #f87171;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #991b1b;
+  flex-wrap: wrap;
+}
+
+.btn-confirm-entire-remove {
+  padding: 0.25rem 0.55rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: none;
+  background-color: #dc2626;
+  color: #ffffff;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn-cancel-entire-remove {
+  padding: 0.25rem 0.55rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  color: #374151;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* Safe, non-overlapping Batch Form */
+.batch-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin-bottom: 0.9rem;
+  width: 100%;
+}
+
+.batch-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.batch-field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #374151;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.batch-field input,
+.batch-field select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.52rem 0.65rem;
+  font-size: 0.88rem;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #111827;
+  font-family: inherit;
+}
+
+.batch-field input:focus,
+.batch-field select:focus {
+  outline: none;
+  border-color: #be123c;
+  box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.15);
+}
+
+.batch-submit-wrap {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.btn-save-batch {
+  padding: 0.58rem 1.25rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border-radius: 8px;
+  border: none;
+  background-color: #be123c;
+  color: #ffffff;
+  cursor: pointer;
+  font-family: inherit;
+  max-width: 100%;
+  transition: background-color 0.2s ease;
+}
+
+.btn-save-batch:hover:not(:disabled) {
+  background-color: #9f1239;
+}
+
+.btn-save-batch:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.batch-status-msg {
+  margin: 0 0 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #065f46;
+}
+
+.batch-items-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.batch-item-card {
+  background-color: #ffffff;
+  border: 1px solid #ede0d9;
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.batch-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.batch-item-top strong {
+  color: #881337;
+  font-size: 0.92rem;
+}
+
+.batch-unit-tag {
+  margin-left: 0.35rem;
+  font-size: 0.76rem;
+  color: #6b7280;
+  font-weight: 600;
+}
+
+.batch-top-right {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.batch-money-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  background-color: #ecfdf5;
+  color: #065f46;
+}
+
+.batch-remaining-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.btn-remove-batch {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid #fca5a5;
+  background-color: #fef2f2;
+  color: #b91c1c;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn-remove-batch:hover:not(:disabled) {
+  background-color: #fee2e2;
+}
+
+.btn-remove-batch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.batch-metrics {
+  display: flex;
+  gap: 0.9rem;
+  font-size: 0.84rem;
+  color: #374151;
+  flex-wrap: wrap;
+}
+
+.batch-subtract-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.15rem;
+}
+
+.btn-subtract,
+.btn-undo-sold {
+  padding: 0.28rem 0.55rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid #fecdd3;
+  background-color: #ffe4e6;
+  color: #9f1239;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn-subtract:hover:not(:disabled) {
+  background-color: #fecdd3;
+}
+
+.btn-subtract:disabled,
+.btn-undo-sold:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-undo-sold {
+  border-color: #d1d5db;
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
 /* Cards Grid */
 .orders-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.15rem;
 }
 
@@ -192,6 +577,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .card-top {
@@ -236,6 +622,7 @@
   margin: 0.3rem 0;
   font-size: 0.9rem;
   color: #374151;
+  overflow-wrap: anywhere;
 }
 
 .customer-orders-stack {
@@ -340,8 +727,28 @@
   font-size: 0.9rem;
 }
 
+@media (max-width: 760px) {
+  .batch-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 680px) {
-  .orders-grid {
+  .list-container {
+    padding: 1.25rem;
+  }
+
+  .orders-grid,
+  .batch-form,
+  .batch-items-grid {
     grid-template-columns: 1fr;
+  }
+
+  .batch-submit-wrap {
+    justify-content: stretch;
+  }
+
+  .btn-save-batch {
+    width: 100%;
   }
 }

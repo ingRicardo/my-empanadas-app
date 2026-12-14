@@ -79,6 +79,223 @@
     }
   </section>
 
+  <!-- Daily Batch Production & Live Sales Money Panel -->
+  <section class="daily-batch-panel" aria-label="Producción diaria por sabor y dinero de ventas">
+    <div class="batch-panel-header">
+      <div>
+        <h2>Producción del día (Lotes y ventas)</h2>
+        <p>Registra cuántas empanadas hiciste, el precio por pieza y observa cómo sube tu dinero al vender.</p>
+      </div>
+      <div class="batch-header-right">
+        <div class="batch-money-card">
+          <span class="money-label">Dinero vendido hoy</span>
+          <div class="money-value-row">
+            <strong class="money-total">${{ totalBatchSalesMoney() }}</strong>
+            @if (lastSaleDeltaMoney() !== null) {
+              <span
+                class="money-delta"
+                [class.money-delta-negative]="(lastSaleDeltaMoney() ?? 0) < 0"
+              >
+                {{ (lastSaleDeltaMoney() ?? 0) >= 0 ? '+' : '-' }}${{ MathAbs(lastSaleDeltaMoney() ?? 0) }}
+              </span>
+            }
+          </div>
+          <span class="money-sub">Meta lote: ${{ potentialBatchMoney() }}</span>
+        </div>
+
+        @if (dailyBatches().length > 0) {
+          @if (!confirmingRemoveEntireBatch()) {
+            <button
+              type="button"
+              class="btn-remove-entire-batch"
+              [disabled]="isSavingBatch()"
+              (click)="requestRemoveEntireBatch()"
+            >
+              Quitar lote completo
+            </button>
+          } @else {
+            <div class="entire-batch-confirm" role="alert">
+              <span>¿Borrar todo el lote de {{ selectedBatchDate() }}?</span>
+              <button
+                type="button"
+                class="btn-confirm-entire-remove"
+                [disabled]="isSavingBatch()"
+                (click)="removeEntireDailyBatch()"
+              >
+                Sí, borrar todo
+              </button>
+              <button
+                type="button"
+                class="btn-cancel-entire-remove"
+                [disabled]="isSavingBatch()"
+                (click)="cancelRemoveEntireBatch()"
+              >
+                Cancelar
+              </button>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <div class="batch-totals-bar">
+      <span>Hechas: <strong>{{ totalMadeToday() }}</strong></span>
+      <span>•</span>
+      <span>Vendidas: <strong>{{ totalSoldToday() }}</strong></span>
+      <span>•</span>
+      <span>Disponibles: <strong>{{ totalRemainingToday() }}</strong></span>
+      <span>•</span>
+      <span>Cobrado en lote: <strong>${{ totalBatchSalesMoney() }}</strong></span>
+    </div>
+
+    <form class="batch-form" (submit)="$event.preventDefault(); saveDailyBatch()">
+      <div class="batch-field">
+        <label for="batchDateInput">Fecha del lote</label>
+        <input
+          id="batchDateInput"
+          type="date"
+          [value]="selectedBatchDate()"
+          (change)="onBatchDateChange($event)"
+        />
+      </div>
+
+      <div class="batch-field">
+        <label for="batchFlavorSelect">Sabor</label>
+        <select
+          id="batchFlavorSelect"
+          [value]="batchFlavorValue()"
+          (change)="onBatchFlavorChange($event)"
+        >
+          @for (flavor of batchFlavors(); track flavor.value) {
+            <option [value]="flavor.value">{{ flavor.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="batch-field">
+        <label for="batchMadeInput">Piezas hechas</label>
+        <input
+          id="batchMadeInput"
+          type="number"
+          min="0"
+          step="1"
+          [value]="batchMadeCount()"
+          (input)="onBatchMadeCountInput($event)"
+        />
+      </div>
+
+      <div class="batch-field">
+        <label for="batchPriceInput">Precio c/u ($)</label>
+        <input
+          id="batchPriceInput"
+          type="number"
+          min="0"
+          step="1"
+          [value]="batchUnitPrice()"
+          (input)="onBatchUnitPriceInput($event)"
+        />
+      </div>
+
+      <div class="batch-field">
+        <label for="subtractQtyInput">Vender cantidad</label>
+        <input
+          id="subtractQtyInput"
+          type="number"
+          min="1"
+          step="1"
+          [value]="subtractAmount()"
+          (input)="onSubtractAmountInput($event)"
+        />
+      </div>
+
+      <div class="batch-submit-wrap">
+        <button type="submit" class="btn-save-batch" [disabled]="isSavingBatch()">
+          {{ isSavingBatch() ? 'Guardando...' : 'Guardar lote' }}
+        </button>
+      </div>
+    </form>
+
+    @if (batchStatusMessage()) {
+      <p class="batch-status-msg">{{ batchStatusMessage() }}</p>
+    }
+
+    @if (dailyBatches().length === 0) {
+      <p class="breakdown-empty">No hay lotes registrados para {{ selectedBatchDate() }}.</p>
+    } @else {
+      <div class="batch-items-grid">
+        @for (batch of dailyBatches(); track batch.id) {
+          <div class="batch-item-card">
+            <div class="batch-item-top">
+              <div>
+                <strong>{{ batch.flavor_label }}</strong>
+                <span class="batch-unit-tag">${{ getBatchUnitPrice(batch) }} c/u</span>
+              </div>
+              <div class="batch-top-right">
+                <span class="batch-money-badge">
+                  Vendido: ${{ getBatchSoldMoney(batch) }}
+                </span>
+                <span class="batch-remaining-badge">
+                  Disp: {{ getRemainingPieces(batch) }}
+                </span>
+                <button
+                  type="button"
+                  class="btn-remove-batch"
+                  [disabled]="isUpdatingBatch(batch.id)"
+                  (click)="removeDailyBatch(batch)"
+                >
+                  Quitar lote
+                </button>
+              </div>
+            </div>
+
+            <div class="batch-metrics">
+              <span>Hechas: <strong>{{ batch.made_count }}</strong></span>
+              <span>Vendidas: <strong>{{ batch.sold_count }}</strong></span>
+              <span>Dinero: <strong>${{ getBatchSoldMoney(batch) }}</strong></span>
+            </div>
+
+            <div class="batch-subtract-actions">
+              <button
+                type="button"
+                class="btn-subtract"
+                [disabled]="isUpdatingBatch(batch.id) || getRemainingPieces(batch) === 0"
+                (click)="subtractSoldFromBatch(batch, 1)"
+              >
+                +1 vendida (+${{ getBatchUnitPrice(batch) }})
+              </button>
+              <button
+                type="button"
+                class="btn-subtract"
+                [disabled]="isUpdatingBatch(batch.id) || getRemainingPieces(batch) === 0"
+                (click)="subtractSoldFromBatch(batch, 5)"
+              >
+                +5 vendidas (+${{ getBatchUnitPrice(batch) * 5 }})
+              </button>
+              <button
+                type="button"
+                class="btn-subtract btn-subtract-custom"
+                [disabled]="isUpdatingBatch(batch.id) || getRemainingPieces(batch) === 0"
+                (click)="subtractSoldFromBatch(batch, subtractAmount())"
+              >
+                +{{ subtractAmount() }} (+${{ getBatchUnitPrice(batch) * subtractAmount() }})
+              </button>
+              @if (batch.sold_count > 0) {
+                <button
+                  type="button"
+                  class="btn-undo-sold"
+                  [disabled]="isUpdatingBatch(batch.id)"
+                  (click)="undoSoldFromBatch(batch, 1)"
+                >
+                  -1 devolver (-${{ getBatchUnitPrice(batch) }})
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
   <!-- Error Alert -->
   @if (errorMessage()) {
     <div class="error-banner">

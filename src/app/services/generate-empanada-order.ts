@@ -44,6 +44,27 @@ export interface EmpanadaOrderInsert {
   status?: EmpanadaOrderStatus;
 }
 
+export interface EmpanadaDailyBatchRecord {
+  id: number;
+  batch_date: string;
+  flavor_value: string;
+  flavor_label: string;
+  made_count: number;
+  sold_count: number;
+  unit_price?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EmpanadaDailyBatchInput {
+  batch_date: string;
+  flavor_value: string;
+  flavor_label: string;
+  made_count: number;
+  sold_count?: number;
+  unit_price?: number;
+}
+
 export interface CakeOrderInsert {
   order_number: string;
   bread_flavor: string;
@@ -169,7 +190,6 @@ export class GenerateEmpanadaOrder {
       throw new Error('Supabase client is only available in the browser.');
     }
 
-    // 1. Delete orders linked by customer_id
     const { error: deleteByIdError } = await this.client
       .from('empanada_orders')
       .delete()
@@ -181,7 +201,6 @@ export class GenerateEmpanadaOrder {
       );
     }
 
-    // 2. Also delete any matching orders by customer_email
     const normalizedEmail = customer.customer_email?.trim().toLowerCase();
     if (normalizedEmail) {
       const { error: deleteByEmailError } = await this.client
@@ -196,7 +215,6 @@ export class GenerateEmpanadaOrder {
       }
     }
 
-    // 3. Delete the customer record
     const { error: deleteCustomerError } = await this.client
       .from('empanada_customers')
       .delete()
@@ -400,5 +418,113 @@ export class GenerateEmpanadaOrder {
     }
 
     return (data ?? []) as EmpanadaOrderRecord[];
+  }
+
+  async getDailyBatchesByDate(batchDate: string): Promise<EmpanadaDailyBatchRecord[]> {
+    if (!this.client) {
+      return [];
+    }
+
+    const { data, error } = await this.client
+      .from('empanada_daily_batches')
+      .select('*')
+      .eq('batch_date', batchDate)
+      .order('flavor_label', { ascending: true });
+
+    if (error) {
+      throw new Error(`Error al cargar lotes del día: ${error.message}`);
+    }
+
+    return (data ?? []) as EmpanadaDailyBatchRecord[];
+  }
+
+  async upsertDailyBatch(input: EmpanadaDailyBatchInput): Promise<EmpanadaDailyBatchRecord> {
+    if (!this.client) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
+
+    const madeCount = Math.max(0, Math.floor(Number(input.made_count) || 0));
+    const soldCount = Math.max(0, Math.floor(Number(input.sold_count) || 0));
+
+    const { data, error } = await this.client
+      .from('empanada_daily_batches')
+      .upsert(
+        {
+          batch_date: input.batch_date,
+          flavor_value: input.flavor_value.trim(),
+          flavor_label: input.flavor_label.trim(),
+          made_count: madeCount,
+          sold_count: soldCount,
+          updated_at: new Date().toISOString(),
+        },
+        {
+          onConflict: 'batch_date,flavor_value',
+        }
+      )
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(`Error al guardar lote del día: ${error.message}`);
+    }
+
+    return data as EmpanadaDailyBatchRecord;
+  }
+
+  async updateDailyBatchSoldCount(
+    batchId: number,
+    soldCount: number
+  ): Promise<EmpanadaDailyBatchRecord> {
+    if (!this.client) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
+
+    const normalizedSold = Math.max(0, Math.floor(Number(soldCount) || 0));
+
+    const { data, error } = await this.client
+      .from('empanada_daily_batches')
+      .update({
+        sold_count: normalizedSold,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', batchId)
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(`Error al actualizar piezas vendidas: ${error.message}`);
+    }
+
+    return data as EmpanadaDailyBatchRecord;
+  }
+
+  async deleteDailyBatch(batchId: number): Promise<void> {
+    if (!this.client) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
+
+    const { error } = await this.client
+      .from('empanada_daily_batches')
+      .delete()
+      .eq('id', batchId);
+
+    if (error) {
+      throw new Error(`Error al eliminar lote del día: ${error.message}`);
+    }
+  }
+
+  async deleteDailyBatchesByDate(batchDate: string): Promise<void> {
+    if (!this.client) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
+
+    const { error } = await this.client
+      .from('empanada_daily_batches')
+      .delete()
+      .eq('batch_date', batchDate);
+
+    if (error) {
+      throw new Error(`Error al eliminar el lote completo del día: ${error.message}`);
+    }
   }
 }
