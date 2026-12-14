@@ -1,0 +1,157 @@
+<div class="customers-container">
+  <header class="page-header">
+    <div>
+      <h1>Clientes</h1>
+      <p>Crea, edita, busca y administra los clientes registrados.</p>
+    </div>
+    <button
+      type="button"
+      class="btn-refresh"
+      [disabled]="isLoading()"
+      (click)="loadCustomers()"
+    >
+      {{ isLoading() ? 'Actualizando...' : 'Actualizar lista' }}
+    </button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <strong>Error:</strong> {{ errorMessage() }}
+    </div>
+  }
+
+  @if (statusMessage()) {
+    <div class="success-banner" role="status">
+      {{ statusMessage() }}
+    </div>
+  }
+
+  <!-- Create / Edit Customer Form -->
+  <section class="form-panel">
+    <h2>{{ isEditing() ? 'Editar cliente #' + editingCustomerId() : 'Nuevo cliente' }}</h2>
+
+    <form class="customer-form" (submit)="$event.preventDefault(); saveCustomer()" novalidate>
+      <div class="form-field">
+        <label for="customerNameField">Nombre</label>
+        <input
+          id="customerNameField"
+          type="text"
+          [class.input-error]="formErrors().customerName"
+          placeholder="Nombre completo"
+          [value]="customerName()"
+          (input)="onNameInput($event)"
+        />
+        @if (formErrors().customerName) {
+          <span class="error-text">{{ formErrors().customerName }}</span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="customerEmailField">Correo electrónico</label>
+        <input
+          id="customerEmailField"
+          type="email"
+          [class.input-error]="formErrors().customerEmail"
+          placeholder="correo@ejemplo.com"
+          [value]="customerEmail()"
+          (input)="onEmailInput($event)"
+        />
+        @if (formErrors().customerEmail) {
+          <span class="error-text">{{ formErrors().customerEmail }}</span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="customerPhoneField">Teléfono</label>
+        <input
+          id="customerPhoneField"
+          type="tel"
+          [class.input-error]="formErrors().phoneNumber"
+          placeholder="Ej. 664 123 4567"
+          [value]="phoneNumber()"
+          (input)="onPhoneInput($event)"
+        />
+        @if (formErrors().phoneNumber) {
+          <span class="error-text">{{ formErrors().phoneNumber }}</span>
+        }
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary" [disabled]="isSaving()">
+          {{
+            isSaving()
+              ? 'Guardando...'
+              : isEditing()
+                ? 'Guardar cambios'
+                : 'Crear cliente'
+          }}
+        </button>
+
+        @if (isEditing()) {
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="isSaving()"
+            (click)="cancelEdit()"
+          >
+            Cancelar
+          </button>
+        }
+      </div>
+    </form>
+  </section>
+
+  <!-- Search & Counter Bar -->
+  <div class="toolbar">
+    <input
+      type="search"
+      class="search-input"
+      placeholder="Buscar por ID, nombre, correo o teléfono..."
+      [value]="searchQuery()"
+      (input)="onSearchInput($event)"
+    />
+    <div class="count-pill">
+      Total clientes: <strong>{{ filteredCustomers().length }}</strong>
+    </div>
+  </div>
+
+  <!-- Customers List -->
+  @if (isLoading()) {
+    <div class="empty-state">Cargando clientes...</div>
+  } @else if (filteredCustomers().length === 0) {
+    <div class="empty-state">No se encontraron clientes.</div>
+  } @else {
+    <div class="customers-grid">
+      @for (customer of filteredCustomers(); track customer.id) {
+        <article class="customer-card">
+          <div class="card-header">
+            <span class="customer-id">Cliente #{{ customer.id }}</span>
+            <div class="card-actions">
+              <button
+                type="button"
+                class="btn-edit"
+                (click)="startEdit(customer)"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                class="btn-delete"
+                [disabled]="deletingId() === customer.id"
+                (click)="deleteCustomer(customer)"
+              >
+                {{ deletingId() === customer.id ? 'Eliminando...' : 'Eliminar' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="card-details">
+            <p><strong>Nombre:</strong> {{ customer.customer_name || '—' }}</p>
+            <p><strong>Email:</strong> {{ customer.customer_email || '—' }}</p>
+            <p><strong>Teléfono:</strong> {{ customer.phone_number || '—' }}</p>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>
