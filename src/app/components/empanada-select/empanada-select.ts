@@ -17,6 +17,7 @@ export interface TimeSlotOption {
 
 export interface OrderFormSnapshot {
   customerName: string;
+  phoneNumber: string;
   flavorValue: string;
   count: number;
   deliveryType: string;
@@ -38,6 +39,7 @@ export interface GeneratedOrder extends OrderFormSnapshot {
 
 export interface OrderValidationErrors {
   customerName?: string;
+  phoneNumber?: string;
   flavor?: string;
   count?: string;
   deliveryType?: string;
@@ -50,6 +52,7 @@ export interface OrderValidationErrors {
 const WEB3FORMS_ACCESS_KEY = '69afbcc4-881d-40ae-ab4a-9b96cc5f81b6';
 const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_REGEX = /^[0-9+\-\s()]{7,20}$/;
 
 function formatLocalDate(date: Date): string {
   const year = date.getFullYear();
@@ -81,6 +84,15 @@ export class EmpanadaSelect {
     const inputElement = event.target as HTMLInputElement;
     this.customerName.set(inputElement.value);
     this.clearError('customerName');
+    this.unchangedOrderNotice.set('');
+  }
+
+  readonly phoneNumber = signal<string>('');
+
+  onPhoneNumberInput(event: Event): void {
+    const inputElement = event.target as HTMLInputElement;
+    this.phoneNumber.set(inputElement.value);
+    this.clearError('phoneNumber');
     this.unchangedOrderNotice.set('');
   }
 
@@ -218,6 +230,7 @@ export class EmpanadaSelect {
 
     return {
       customerName: this.customerName().trim(),
+      phoneNumber: this.phoneNumber().trim(),
       flavorValue: this.selectedFlavor().trim(),
       count: this.selectedCount(),
       deliveryType,
@@ -231,6 +244,7 @@ export class EmpanadaSelect {
   private isSameAsGeneratedOrder(current: OrderFormSnapshot, existing: GeneratedOrder): boolean {
     return (
       current.customerName === existing.customerName &&
+      current.phoneNumber === existing.phoneNumber &&
       current.flavorValue === existing.flavorValue &&
       current.count === existing.count &&
       current.deliveryType === existing.deliveryType &&
@@ -260,6 +274,12 @@ export class EmpanadaSelect {
       errors.customerName = 'Ingresa tu nombre.';
     } else if (snapshot.customerName.length < 2) {
       errors.customerName = 'Ingresa un nombre válido (mínimo 2 caracteres).';
+    }
+
+    if (!snapshot.phoneNumber) {
+      errors.phoneNumber = 'Ingresa tu número de teléfono.';
+    } else if (!PHONE_REGEX.test(snapshot.phoneNumber)) {
+      errors.phoneNumber = 'Ingresa un número de teléfono válido.';
     }
 
     if (!snapshot.flavorValue) {
@@ -306,6 +326,7 @@ export class EmpanadaSelect {
       order_number: order.orderNumber,
       customer_name: order.customerName,
       customer_email: order.email,
+      phone_number: order.phoneNumber,
       flavor_value: order.flavorValue,
       flavor_label: order.flavorLabel,
       count: order.count,
@@ -325,6 +346,7 @@ export class EmpanadaSelect {
       subject: `Nuevo pedido de empanadas - ${order.orderNumber}`,
       from_name: 'Pedido de Empanadas',
       customer_name: order.customerName,
+      phone_number: order.phoneNumber,
       email: order.email,
       order_number: order.orderNumber,
       flavor: order.flavorLabel,
@@ -339,6 +361,7 @@ export class EmpanadaSelect {
       message: [
         `Número de orden: ${order.orderNumber}`,
         `Cliente: ${order.customerName}`,
+        `Teléfono: ${order.phoneNumber}`,
         `Sabor: ${order.flavorLabel}`,
         `Cantidad: ${order.count}`,
         `Precio unitario: $${order.unitPrice}`,
@@ -389,6 +412,7 @@ export class EmpanadaSelect {
         ...order,
         id: savedRecord.id,
         customerId: savedRecord.customer_id,
+        phoneNumber: savedRecord.phone_number ?? order.phoneNumber,
         status: savedRecord.status ?? 'abierto',
       };
       this.generatedOrder.set(enrichedOrder);
@@ -451,6 +475,7 @@ export class EmpanadaSelect {
     const newOrder: GeneratedOrder = {
       orderNumber: createOrderNumber(),
       customerName: snapshot.customerName,
+      phoneNumber: snapshot.phoneNumber,
       flavorValue: snapshot.flavorValue,
       flavorLabel: this.selectedFlavorLabel(),
       count: snapshot.count,
@@ -484,6 +509,7 @@ export class EmpanadaSelect {
 
   resetOrder(): void {
     this.customerName.set('');
+    this.phoneNumber.set('');
     this.selectedFlavor.set('');
     this.selectedCount.set(1);
     this.selectedDeliveryType.set('');

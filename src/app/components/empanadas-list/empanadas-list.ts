@@ -19,6 +19,7 @@ export interface CustomerOrdersCardGroup {
   customerId: number | null;
   customerName: string;
   customerEmail: string;
+  customerPhone: string;
   orders: EmpanadaOrderRecord[];
   totalPieces: number;
   totalPrice: number;
@@ -64,6 +65,7 @@ export class EmpanadasList implements OnInit {
         order.customer_name.toLowerCase().includes(query) ||
         order.flavor_label.toLowerCase().includes(query) ||
         order.customer_email.toLowerCase().includes(query) ||
+        (order.phone_number ?? '').toLowerCase().includes(query) ||
         String(order.customer_id ?? '').includes(query);
 
       return matchesDelivery && matchesStatus && matchesQuery;
@@ -80,6 +82,8 @@ export class EmpanadasList implements OnInit {
         ? `customer-${order.customer_id}`
         : `order-${order.id}`;
 
+      const phoneValue = order.phone_number?.trim() || '—';
+
       let group = map.get(cardKey);
       if (!group) {
         group = {
@@ -87,11 +91,14 @@ export class EmpanadasList implements OnInit {
           customerId: hasCustomerId ? order.customer_id : null,
           customerName: order.customer_name?.trim() || '—',
           customerEmail: order.customer_email || '—',
+          customerPhone: phoneValue,
           orders: [],
           totalPieces: 0,
           totalPrice: 0,
         };
         map.set(cardKey, group);
+      } else if (group.customerPhone === '—' && phoneValue !== '—') {
+        group.customerPhone = phoneValue;
       }
 
       const currentStatus: EmpanadaOrderStatus = order.status ?? 'abierto';
@@ -101,7 +108,6 @@ export class EmpanadasList implements OnInit {
         status: currentStatus,
       });
 
-      // Only add pieces and price when status is NOT 'cerrado'
       if (currentStatus !== 'cerrado') {
         group.totalPieces += Number(order.count);
         group.totalPrice += Number(order.total_price);
@@ -166,7 +172,6 @@ export class EmpanadasList implements OnInit {
     this.errorMessage.set(null);
     this.updatingOrderIds.update((ids) => [...ids, order.id]);
 
-    // Optimistic update so Total cliente (piezas & price) updates immediately
     this.orders.update((list) =>
       list.map((item) =>
         item.id === order.id ? { ...item, status: nextStatus } : item
@@ -179,10 +184,13 @@ export class EmpanadasList implements OnInit {
         nextStatus
       );
       this.orders.update((list) =>
-        list.map((item) => (item.id === order.id ? updated : item))
+        list.map((item) =>
+          item.id === order.id
+            ? { ...item, ...updated, phone_number: item.phone_number ?? updated.phone_number }
+            : item
+        )
       );
     } catch (err: unknown) {
-      // Revert on failure
       this.orders.update((list) =>
         list.map((item) =>
           item.id === order.id ? { ...item, status: previousStatus } : item
