@@ -53,6 +53,32 @@
     </div>
   </div>
 
+  <!-- Batch / Flavor Breakdown Strip (Active / Abierto Orders) -->
+  <section class="flavor-breakdown-strip" aria-label="Resumen de piezas activas por sabor">
+    <div class="breakdown-header">
+      <span class="breakdown-title">Preparación por sabor (Abiertos)</span>
+      <span class="breakdown-subtitle">{{ totalEmpanadasCount() }} piezas por preparar</span>
+    </div>
+
+    @if (flavorBreakdown().length === 0) {
+      <p class="breakdown-empty">No hay piezas abiertas para preparar.</p>
+    } @else {
+      <div class="flavor-chips">
+        @for (item of flavorBreakdown(); track item.flavorValue) {
+          <div class="flavor-chip">
+            <span class="flavor-name">{{ item.flavorLabel }}</span>
+            <strong class="flavor-pieces">
+              {{ item.pieces }} {{ item.pieces === 1 ? 'pieza' : 'piezas' }}
+            </strong>
+            <span class="flavor-orders-meta">
+              ({{ item.ordersCount }} {{ item.ordersCount === 1 ? 'orden' : 'órdenes' }})
+            </span>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
   <!-- Error Alert -->
   @if (errorMessage()) {
     <div class="error-banner">

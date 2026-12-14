@@ -25,6 +25,13 @@ export interface CustomerOrdersCardGroup {
   totalPrice: number;
 }
 
+export interface FlavorBatchSummary {
+  flavorValue: string;
+  flavorLabel: string;
+  pieces: number;
+  ordersCount: number;
+}
+
 @Component({
   selector: 'app-empanadas-list',
   imports: [],
@@ -115,6 +122,41 @@ export class EmpanadasList implements OnInit {
     }
 
     return Array.from(map.values());
+  });
+
+  // Active ('abierto') Piece Breakdown Grouped by Flavor
+  readonly flavorBreakdown = computed<FlavorBatchSummary[]>(() => {
+    const map = new Map<string, FlavorBatchSummary>();
+
+    for (const order of this.filteredOrders()) {
+      if ((order.status ?? 'abierto') === 'cerrado') {
+        continue;
+      }
+
+      const key = (order.flavor_value || order.flavor_label || '').trim().toLowerCase();
+      const label = order.flavor_label?.trim() || order.flavor_value || 'Sin sabor';
+      const pieces = Number(order.count) || 0;
+
+      const existing = map.get(key);
+      if (existing) {
+        existing.pieces += pieces;
+        existing.ordersCount += 1;
+      } else {
+        map.set(key, {
+          flavorValue: order.flavor_value || key,
+          flavorLabel: label,
+          pieces,
+          ordersCount: 1,
+        });
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) => {
+      if (b.pieces !== a.pieces) {
+        return b.pieces - a.pieces;
+      }
+      return a.flavorLabel.localeCompare(b.flavorLabel, 'es');
+    });
   });
 
   // Summary Metrics (exclude 'cerrado' orders from active piezas & total)
