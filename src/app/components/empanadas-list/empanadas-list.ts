@@ -15,6 +15,18 @@ import {
   EmpanadaDailyBatchRecord,
 } from '../../services/generate-empanada-order';
 
+export interface GroupedOrderBundle {
+  orderNumber: string;
+  items: EmpanadaOrderRecord[];
+  status: EmpanadaOrderStatus;
+  deliveryType: string;
+  deliveryAddress: string | null;
+  orderDate: string;
+  orderTime: string;
+  orderPieces: number;
+  orderTotal: number;
+}
+
 export interface CustomerOrdersCardGroup {
   cardKey: string;
   customerId: number | null;
@@ -22,6 +34,7 @@ export interface CustomerOrdersCardGroup {
   customerEmail: string;
   customerPhone: string;
   orders: EmpanadaOrderRecord[];
+  orderBundles: GroupedOrderBundle[];
   totalPieces: number;
   totalPrice: number;
 }
@@ -65,7 +78,7 @@ export class EmpanadasList implements OnInit {
   readonly deliveryFilter = signal<string>('todos');
   readonly statusFilter = signal<string>('todos');
 
-  // Daily Batch & Live Sales Money Tracking State (no defaults for flavor, made count, or quantity)
+  // Daily Batch & Live Sales Money Tracking State (empty defaults for flavor, made count, and quantity)
   readonly batchFlavors = signal<BatchFlavorOption[]>([
     { label: 'Piña', value: 'pina' },
     { label: 'Manzana', value: 'manzana' },
@@ -149,7 +162,7 @@ export class EmpanadasList implements OnInit {
     });
   });
 
-  // Group Orders Sharing the Same customer_id into One Card
+  // Group Orders by customer_id AND bundle multi-flavor lines sharing the same order_number
   readonly groupedCards = computed<CustomerOrdersCardGroup[]>(() => {
     const map = new Map<string, CustomerOrdersCardGroup>();
 
@@ -157,7 +170,7 @@ export class EmpanadasList implements OnInit {
       const hasCustomerId = order.customer_id !== null && order.customer_id !== undefined;
       const cardKey = hasCustomerId
         ? `customer-${order.customer_id}`
-        : `order-${order.id}`;
+        : `order-${order.order_number}`;
 
       const phoneValue = order.phone_number?.trim() || '—';
 
@@ -170,6 +183,7 @@ export class EmpanadasList implements OnInit {
           customerEmail: order.customer_email || '—',
           customerPhone: phoneValue,
           orders: [],
+          orderBundles: [],
           totalPieces: 0,
           totalPrice: 0,
         };
@@ -179,11 +193,32 @@ export class EmpanadasList implements OnInit {
       }
 
       const currentStatus: EmpanadaOrderStatus = order.status ?? 'abierto';
-
-      group.orders.push({
+      const normalizedOrder: EmpanadaOrderRecord = {
         ...order,
         status: currentStatus,
-      });
+      };
+
+      group.orders.push(normalizedOrder);
+
+      let bundle = group.orderBundles.find((b) => b.orderNumber === order.order_number);
+      if (!bundle) {
+        bundle = {
+          orderNumber: order.order_number,
+          items: [],
+          status: currentStatus,
+          deliveryType: order.delivery_type,
+          deliveryAddress: order.delivery_address,
+          orderDate: order.order_date,
+          orderTime: order.order_time,
+          orderPieces: 0,
+          orderTotal: 0,
+        };
+        group.orderBundles.push(bundle);
+      }
+
+      bundle.items.push(normalizedOrder);
+      bundle.orderPieces += Number(order.count);
+      bundle.orderTotal += Number(order.total_price);
 
       if (currentStatus !== 'cerrado') {
         group.totalPieces += Number(order.count);
@@ -412,7 +447,6 @@ export class EmpanadasList implements OnInit {
         return list.map((item, i) => (i === idx ? hydrated : item));
       });
 
-      // Reset flavor & pieces inputs back to empty after saving
       this.batchFlavorValue.set('');
       this.batchMadeCount.set(null);
 
@@ -605,6 +639,16 @@ export class EmpanadasList implements OnInit {
 
   isUpdatingOrder(orderId: number): boolean {
     return this.updatingOrderIds().includes(orderId);
+  }
+
+  isUpdatingBundle(bundle: GroupedOrderBundle): boolean {
+    return bundle.items.some((item) => this.updatingOrderIds().includes(item.id));
+  }
+
+  async onBundleStatusChange(bundle: GroupedOrderBundle, event: Event): Promise<void> {
+    for (const item of bundle.items) {
+      await this.onOrderStatusChange(item, event);
+    }
   }
 
   async onOrderStatusChange(order: EmpanadaOrderRecord, event: Event): Promise<void> {
