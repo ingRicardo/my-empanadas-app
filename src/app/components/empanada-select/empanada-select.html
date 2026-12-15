@@ -1,287 +1,170 @@
-<div class="empanada-order-card">
-  <div class="order-header">
-    <h2>Ordena tus Empanadas</h2>
-    <p class="price-subtitle">Precio por empanada: <strong>${{ unitPrice }}</strong></p>
-  </div>
+<div class="select-container">
+  <header class="form-header">
+    <h1>Hacer Pedido de Empanadas</h1>
+    <p>Elige uno o varios sabores, indica la cantidad de cada uno y revisa el total de tu orden.</p>
+  </header>
 
-  <form class="order-form" (submit)="$event.preventDefault(); generateOrder()" novalidate>
-    <!-- Customer Name Field -->
-    <div class="form-group">
-      <label for="customerNameInput" class="field-label">Nombre</label>
+  <form class="order-form" (submit)="$event.preventDefault(); submitOrder()">
+    <div class="form-row">
+      <label for="custName">Nombre del cliente</label>
       <input
-        id="customerNameInput"
+        id="custName"
         type="text"
-        class="text-input"
-        [class.input-error]="validationErrors().customerName"
-        placeholder="Escribe tu nombre"
+        placeholder="Ej. María López"
+        required
         [value]="customerName()"
-        (input)="onCustomerNameInput($event)"
+        (input)="customerName.set($any($event.target).value)"
       />
-      @if (validationErrors().customerName) {
-        <span class="error-text">{{ validationErrors().customerName }}</span>
-      }
     </div>
 
-    <!-- Phone Number Field -->
-    <div class="form-group">
-      <label for="phoneNumberInput" class="field-label">Teléfono</label>
-      <input
-        id="phoneNumberInput"
-        type="tel"
-        class="text-input"
-        [class.input-error]="validationErrors().phoneNumber"
-        placeholder="Ej. 664 123 4567"
-        [value]="phoneNumber()"
-        (input)="onPhoneNumberInput($event)"
-      />
-      @if (validationErrors().phoneNumber) {
-        <span class="error-text">{{ validationErrors().phoneNumber }}</span>
-      }
+    <div class="form-grid-2">
+      <div class="form-row">
+        <label for="custEmail">Correo electrónico</label>
+        <input
+          id="custEmail"
+          type="email"
+          placeholder="correo@ejemplo.com"
+          required
+          [value]="customerEmail()"
+          (input)="customerEmail.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="form-row">
+        <label for="custPhone">Teléfono</label>
+        <input
+          id="custPhone"
+          type="tel"
+          placeholder="Ej. 6641234567"
+          [value]="phoneNumber()"
+          (input)="phoneNumber.set($any($event.target).value)"
+        />
+      </div>
     </div>
 
-    <!-- Flavor Dropdown -->
-    <div class="form-group">
-      <label for="flavorSelect" class="field-label">Sabor de empanada</label>
+    <!-- Multi-Flavor Selector Lines -->
+    <div class="flavors-section">
+      <div class="flavors-section-header">
+        <label>Sabores y cantidades (${{ unitPrice }} c/u)</label>
+        <button type="button" class="btn-add-flavor" (click)="addFlavorRow()">
+          + Agregar otro sabor
+        </button>
+      </div>
+
+      @for (row of flavorRows(); track row.rowId) {
+        <div class="flavor-line-row">
+          <select
+            aria-label="Sabor de empanada"
+            [value]="row.flavorValue"
+            (change)="onRowFlavorChange(row.rowId, $event)"
+          >
+            @for (flavor of flavors; track flavor.value) {
+              <option [value]="flavor.value">{{ flavor.label }}</option>
+            }
+          </select>
+
+          <input
+            type="number"
+            min="1"
+            step="1"
+            aria-label="Cantidad de piezas"
+            [value]="row.count"
+            (input)="onRowCountChange(row.rowId, $event)"
+          />
+
+          <span class="line-subtotal">${{ row.count * unitPrice }}</span>
+
+          @if (flavorRows().length > 1) {
+            <button
+              type="button"
+              class="btn-remove-line"
+              aria-label="Quitar sabor"
+              (click)="removeFlavorRow(row.rowId)"
+            >
+              ×
+            </button>
+          }
+        </div>
+      }
+
+      <div class="order-summary-box">
+        <span>Total de piezas: <strong>{{ totalPieces() }}</strong></span>
+        <span>Total de la orden: <strong>${{ orderTotal() }}</strong></span>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label for="deliveryType">Tipo de entrega</label>
       <select
-        id="flavorSelect"
-        class="select-input"
-        [class.input-error]="validationErrors().flavor"
-        [value]="selectedFlavor()"
-        (change)="onFlavorChange($event)"
+        id="deliveryType"
+        [value]="deliveryType()"
+        (change)="deliveryType.set($any($event.target).value)"
       >
-        <option value="" disabled>-- Elige un sabor --</option>
-        @for (flavor of flavors(); track flavor.value) {
-          <option [value]="flavor.value">{{ flavor.label }}</option>
-        }
-      </select>
-      @if (validationErrors().flavor) {
-        <span class="error-text">{{ validationErrors().flavor }}</span>
-      }
-    </div>
-
-    <!-- Count Dropdown -->
-    <div class="form-group">
-      <label for="countSelect" class="field-label">Cantidad</label>
-      <select
-        id="countSelect"
-        class="select-input"
-        [class.input-error]="validationErrors().count"
-        [value]="selectedCount()"
-        (change)="onCountChange($event)"
-      >
-        @for (count of counts(); track count) {
-          <option [value]="count">
-            {{ count }} {{ count === 1 ? 'empanada' : 'empanadas' }} (${{ count * unitPrice }})
-          </option>
-        }
-      </select>
-      @if (validationErrors().count) {
-        <span class="error-text">{{ validationErrors().count }}</span>
-      }
-    </div>
-
-    <!-- Delivery Type Dropdown -->
-    <div class="form-group">
-      <label for="deliveryTypeSelect" class="field-label">Tipo de entrega</label>
-      <select
-        id="deliveryTypeSelect"
-        class="select-input"
-        [class.input-error]="validationErrors().deliveryType"
-        [value]="selectedDeliveryType()"
-        (change)="onDeliveryTypeChange($event)"
-      >
-        <option value="" disabled>-- Selecciona cómo recibir tu pedido --</option>
         <option value="recoger">Recoger</option>
         <option value="entrega">Entrega a domicilio</option>
       </select>
-      @if (validationErrors().deliveryType) {
-        <span class="error-text">{{ validationErrors().deliveryType }}</span>
-      }
     </div>
 
-    <!-- Conditional Delivery Address Field -->
-    @if (selectedDeliveryType() === 'entrega') {
-      <div class="form-group">
-        <label for="deliveryAddressInput" class="field-label">Dirección de entrega</label>
+    @if (deliveryType() === 'entrega') {
+      <div class="form-row">
+        <label for="deliveryAddress">Dirección de entrega</label>
         <input
-          id="deliveryAddressInput"
+          id="deliveryAddress"
           type="text"
-          class="text-input"
-          [class.input-error]="validationErrors().deliveryAddress"
           placeholder="Calle, número, colonia y referencias"
+          required
           [value]="deliveryAddress()"
-          (input)="onDeliveryAddressInput($event)"
+          (input)="deliveryAddress.set($any($event.target).value)"
         />
-        @if (validationErrors().deliveryAddress) {
-          <span class="error-text">{{ validationErrors().deliveryAddress }}</span>
-        }
       </div>
     }
 
-    <!-- Date Picker -->
-    <div class="form-group">
-      <label for="orderDateInput" class="field-label">Fecha</label>
-      <input
-        id="orderDateInput"
-        type="date"
-        class="date-input"
-        [class.input-error]="validationErrors().date"
-        [min]="minDate()"
-        [value]="selectedDate()"
-        (change)="onDateChange($event)"
-      />
-      @if (validationErrors().date) {
-        <span class="error-text">{{ validationErrors().date }}</span>
-      }
-    </div>
-
-    <!-- Time Slot Dropdown -->
-    <div class="form-group">
-      <label for="orderTimeSelect" class="field-label">Hora</label>
-      <select
-        id="orderTimeSelect"
-        class="select-input"
-        [class.input-error]="validationErrors().time"
-        [value]="selectedTime()"
-        (change)="onTimeChange($event)"
-      >
-        <option value="" disabled>-- Selecciona una hora --</option>
-        @for (slot of timeSlots(); track slot.value) {
-          <option [value]="slot.value">{{ slot.label }}</option>
-        }
-      </select>
-      @if (validationErrors().time) {
-        <span class="error-text">{{ validationErrors().time }}</span>
-      }
-    </div>
-
-    <!-- Email Field -->
-    <div class="form-group">
-      <label for="customerEmailInput" class="field-label">Correo electrónico</label>
-      <input
-        id="customerEmailInput"
-        type="email"
-        class="email-input"
-        [class.input-error]="validationErrors().email"
-        placeholder="ejemplo@correo.com"
-        [value]="customerEmail()"
-        (input)="onEmailInput($event)"
-      />
-      @if (validationErrors().email) {
-        <span class="error-text">{{ validationErrors().email }}</span>
-      }
-    </div>
-
-    <!-- Live Total Preview -->
-    <div class="live-total-bar">
-      <span>Total estimado:</span>
-      <strong class="live-total-amount">${{ liveTotal() }}</strong>
-    </div>
-
-    <!-- Action Buttons -->
-    <div class="form-actions">
-      <button type="submit" class="btn-primary" [disabled]="isSendingEmail()">
-        {{ isSendingEmail() ? 'Procesando...' : 'Generar orden' }}
-      </button>
-      <button type="button" class="btn-secondary" [disabled]="isSendingEmail()" (click)="resetOrder()">
-        Limpiar
-      </button>
-    </div>
-  </form>
-
-  <!-- Validation Summary Banner -->
-  @if (hasValidationErrors()) {
-    <div class="validation-banner" role="alert">
-      Revisa los campos marcados antes de generar tu orden.
-    </div>
-  }
-
-  <!-- Unchanged Order Notice -->
-  @if (unchangedOrderNotice()) {
-    <div class="info-banner" role="status">
-      {{ unchangedOrderNotice() }}
-    </div>
-  }
-
-  <!-- Email / Submission Status Banner -->
-  @if (emailStatusMessage()) {
-    <div
-      class="status-banner"
-      [class.status-success]="emailStatusType() === 'success'"
-      [class.status-error]="emailStatusType() === 'error'"
-      role="status"
-    >
-      {{ emailStatusMessage() }}
-    </div>
-  }
-
-  <!-- Generated Order Summary Card -->
-  @if (generatedOrder(); as order) {
-    <div class="order-summary">
-      <div class="summary-header">
-        <h3>Orden Generada</h3>
-        <span class="order-badge">{{ order.orderNumber }}</span>
+    <div class="form-grid-2">
+      <div class="form-row">
+        <label for="orderDate">Fecha</label>
+        <input
+          id="orderDate"
+          type="date"
+          required
+          [value]="orderDate()"
+          (input)="orderDate.set($any($event.target).value)"
+        />
       </div>
 
-      <dl class="summary-details">
-        <div>
-          <dt>Nombre</dt>
-          <dd>{{ order.customerName }}</dd>
-        </div>
-        <div>
-          <dt>Teléfono</dt>
-          <dd>{{ order.phoneNumber || '—' }}</dd>
-        </div>
-        <div>
-          <dt>Sabor</dt>
-          <dd>{{ order.flavorLabel }}</dd>
-        </div>
-        <div>
-          <dt>Cantidad</dt>
-          <dd>{{ order.count }} {{ order.count === 1 ? 'empanada' : 'empanadas' }}</dd>
-        </div>
-        <div>
-          <dt>Precio unitario</dt>
-          <dd>${{ order.unitPrice }}</dd>
-        </div>
-        <div>
-          <dt>Tipo de entrega</dt>
-          <dd>{{ order.deliveryType === 'entrega' ? 'Entrega a domicilio' : 'Recoger' }}</dd>
-        </div>
-        @if (order.deliveryType === 'entrega') {
-          <div>
-            <dt>Dirección de entrega</dt>
-            <dd>{{ order.deliveryAddress }}</dd>
-          </div>
-        }
-        <div>
-          <dt>Fecha</dt>
-          <dd>{{ order.date }}</dd>
-        </div>
-        <div>
-          <dt>Hora</dt>
-          <dd>{{ order.time }}</dd>
-        </div>
-        <div>
-          <dt>Correo electrónico</dt>
-          <dd>{{ order.email }}</dd>
-        </div>
-        <div class="total-row">
-          <dt>Total a pagar</dt>
-          <dd>${{ order.totalPrice }}</dd>
-        </div>
-      </dl>
+      <div class="form-row">
+        <label for="orderTime">Hora</label>
+        <input
+          id="orderTime"
+          type="time"
+          required
+          [value]="orderTime()"
+          (input)="orderTime.set($any($event.target).value)"
+        />
+      </div>
+    </div>
 
-      <div class="summary-actions">
+    @if (errorMessage()) {
+      <div class="error-banner" role="alert">
+        <span><strong>Error:</strong> {{ errorMessage() }}</span>
         <button
           type="button"
-          class="btn-add-more"
-          [disabled]="isSendingEmail()"
-          (click)="addAnotherOrderForCustomer()"
+          class="btn-close-error"
+          aria-label="Cerrar error"
+          (click)="clearError()"
         >
-          Agregar otra orden para este cliente
+          ×
         </button>
       </div>
-    </div>
-  }
+    }
+
+    @if (successMessage()) {
+      <div class="success-banner" role="status">
+        {{ successMessage() }}
+      </div>
+    }
+
+    <button type="submit" class="btn-submit" [disabled]="isSubmitting()">
+      {{ isSubmitting() ? 'Guardando orden...' : 'Hacer pedido ($' + orderTotal() + ')' }}
+    </button>
+  </form>
 </div>

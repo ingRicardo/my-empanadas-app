@@ -44,6 +44,27 @@ export interface EmpanadaOrderInsert {
   status?: EmpanadaOrderStatus;
 }
 
+export interface EmpanadaOrderLineItemInput {
+  flavor_value: string;
+  flavor_label: string;
+  count: number;
+  unit_price: number;
+  total_price: number;
+}
+
+export interface MultiFlavorEmpanadaOrderInput {
+  order_number: string;
+  customer_name: string;
+  customer_email: string;
+  phone_number?: string | null;
+  items: EmpanadaOrderLineItemInput[];
+  delivery_type: string;
+  delivery_address: string | null;
+  order_date: string;
+  order_time: string;
+  status?: EmpanadaOrderStatus;
+}
+
 export interface EmpanadaDailyBatchRecord {
   id: number;
   batch_date: string;
@@ -311,6 +332,58 @@ export class GenerateEmpanadaOrder {
       ...(data as EmpanadaOrderRecord),
       phone_number: resolvedPhone,
     };
+  }
+
+  async insertMultiFlavorEmpanadaOrder(
+    order: MultiFlavorEmpanadaOrderInput
+  ): Promise<EmpanadaOrderRecord[]> {
+    if (!this.client) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
+
+    if (!order.items || order.items.length === 0) {
+      throw new Error('Agrega al menos un sabor con cantidad mayor a 0.');
+    }
+
+    const customer = await this.upsertEmpanadaCustomer(
+      order.customer_name,
+      order.customer_email,
+      order.phone_number
+    );
+
+    const resolvedPhone =
+      order.phone_number?.trim() || customer.phone_number?.trim() || null;
+
+    const payloads: EmpanadaOrderInsert[] = order.items.map((item) => ({
+      customer_id: customer.id,
+      order_number: order.order_number,
+      customer_name: customer.customer_name,
+      customer_email: customer.customer_email,
+      flavor_value: item.flavor_value,
+      flavor_label: item.flavor_label,
+      count: item.count,
+      unit_price: item.unit_price,
+      total_price: item.total_price,
+      delivery_type: order.delivery_type,
+      delivery_address: order.delivery_address,
+      order_date: order.order_date,
+      order_time: order.order_time,
+      status: order.status ?? 'abierto',
+    }));
+
+    const { data, error } = await this.client
+      .from('empanada_orders')
+      .insert(payloads)
+      .select();
+
+    if (error) {
+      throw new Error(`Supabase insert failed: ${error.message}`);
+    }
+
+    return ((data ?? []) as EmpanadaOrderRecord[]).map((row) => ({
+      ...row,
+      phone_number: resolvedPhone,
+    }));
   }
 
   async updateEmpanadaOrderStatus(

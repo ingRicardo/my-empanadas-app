@@ -320,7 +320,7 @@
   } @else if (groupedCards().length === 0) {
     <div class="empty-state">No se encontraron pedidos de empanadas.</div>
   } @else {
-    <!-- Orders Grid (One Card per customer_id) -->
+    <!-- Orders Grid (One Card per customer_id, multi-flavor bundles grouped by order_number) -->
     <div class="orders-grid">
       @for (group of groupedCards(); track group.cardKey) {
         <article class="order-card">
@@ -329,11 +329,11 @@
               @if (group.customerId !== null) {
                 Cliente #{{ group.customerId }}
               } @else {
-                {{ group.orders[0].order_number }}
+                {{ group.orderBundles[0].orderNumber }}
               }
             </span>
             <span class="orders-count-badge">
-              {{ group.orders.length }} {{ group.orders.length === 1 ? 'orden' : 'órdenes' }}
+              {{ group.orderBundles.length }} {{ group.orderBundles.length === 1 ? 'orden' : 'órdenes' }}
             </span>
           </div>
 
@@ -347,22 +347,22 @@
             </p>
 
             <div class="customer-orders-stack">
-              @for (order of group.orders; track order.id) {
+              @for (bundle of group.orderBundles; track bundle.orderNumber) {
                 <div
                   class="single-order-block"
-                  [class.order-closed]="order.status === 'cerrado'"
+                  [class.order-closed]="bundle.status === 'cerrado'"
                 >
                   <div class="single-order-top">
-                    <span class="order-code">{{ order.order_number }}</span>
+                    <span class="order-code">{{ bundle.orderNumber }}</span>
 
                     <div class="order-badges">
                       <select
                         class="status-select"
-                        [class.status-abierto]="order.status === 'abierto'"
-                        [class.status-cerrado]="order.status === 'cerrado'"
-                        [value]="order.status"
-                        [disabled]="isUpdatingOrder(order.id)"
-                        (change)="onOrderStatusChange(order, $event)"
+                        [class.status-abierto]="bundle.status === 'abierto'"
+                        [class.status-cerrado]="bundle.status === 'cerrado'"
+                        [value]="bundle.status"
+                        [disabled]="isUpdatingBundle(bundle)"
+                        (change)="onBundleStatusChange(bundle, $event)"
                       >
                         <option value="abierto">Abierto</option>
                         <option value="cerrado">Cerrado</option>
@@ -370,31 +370,37 @@
 
                       <span
                         class="delivery-badge"
-                        [class.badge-delivery]="order.delivery_type === 'entrega'"
+                        [class.badge-delivery]="bundle.deliveryType === 'entrega'"
                       >
-                        {{ order.delivery_type === 'entrega' ? 'Entrega' : 'Recoger' }}
+                        {{ bundle.deliveryType === 'entrega' ? 'Entrega' : 'Recoger' }}
                       </span>
                     </div>
                   </div>
 
-                  <p><strong>Sabor:</strong> {{ order.flavor_label }}</p>
+                  @for (item of bundle.items; track item.id) {
+                    <p>
+                      <strong>{{ item.flavor_label }}:</strong>
+                      {{ item.count }} × ${{ item.unit_price }} = ${{ item.total_price }}
+                    </p>
+                  }
+
                   <p>
-                    <strong>Cantidad:</strong> {{ order.count }} × ${{ order.unit_price }} =
+                    <strong>Total orden:</strong> {{ bundle.orderPieces }} piezas =
                     <span
                       class="price-highlight"
-                      [class.price-excluded]="order.status === 'cerrado'"
+                      [class.price-excluded]="bundle.status === 'cerrado'"
                     >
-                      ${{ order.total_price }}
+                      ${{ bundle.orderTotal }}
                     </span>
-                    @if (order.status === 'cerrado') {
+                    @if (bundle.status === 'cerrado') {
                       <span class="closed-note">(no incluido en total)</span>
                     }
                   </p>
-                  <p><strong>Fecha y hora:</strong> {{ order.order_date }} — {{ order.order_time }}</p>
+                  <p><strong>Fecha y hora:</strong> {{ bundle.orderDate }} — {{ bundle.orderTime }}</p>
 
-                  @if (order.delivery_type === 'entrega' && order.delivery_address) {
+                  @if (bundle.deliveryType === 'entrega' && bundle.deliveryAddress) {
                     <p class="address-line">
-                      <strong>Dirección:</strong> {{ order.delivery_address }}
+                      <strong>Dirección:</strong> {{ bundle.deliveryAddress }}
                     </p>
                   }
                 </div>

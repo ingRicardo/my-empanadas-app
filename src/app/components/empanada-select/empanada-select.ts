@@ -1,102 +1,37 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, signal, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import {
-  EmpanadaOrderRecord,
-  EmpanadaOrderStatus,
   GenerateEmpanadaOrder,
+  EmpanadaOrderLineItemInput,
 } from '../../services/generate-empanada-order';
 
-export interface EmpanadaOption {
-  label: string;
-  value: string;
-}
-
-export interface TimeSlotOption {
-  label: string;
-  value: string;
-}
-
-export interface OrderFormSnapshot {
-  customerName: string;
-  phoneNumber: string;
+export interface FlavorLineRow {
+  rowId: number;
   flavorValue: string;
   count: number;
-  deliveryType: string;
-  deliveryAddress: string;
-  date: string;
-  time: string;
-  email: string;
 }
 
-export interface GeneratedOrder extends OrderFormSnapshot {
-  id?: number;
-  customerId?: number;
-  orderNumber: string;
-  flavorLabel: string;
-  unitPrice: number;
-  totalPrice: number;
-  status: EmpanadaOrderStatus;
+export interface EmpanadaFlavorOption {
+  label: string;
+  value: string;
 }
 
-export interface OrderValidationErrors {
-  customerName?: string;
-  phoneNumber?: string;
-  flavor?: string;
-  count?: string;
-  deliveryType?: string;
-  deliveryAddress?: string;
-  date?: string;
-  time?: string;
-  email?: string;
-}
-
-const WEB3FORMS_ACCESS_KEY = '69afbcc4-881d-40ae-ab4a-9b96cc5f81b6';
 const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_REGEX = /^[0-9+\-\s()]{7,20}$/;
-
-function formatLocalDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function createOrderNumber(): string {
-  const randomPart = Math.floor(1000 + Math.random() * 9000);
-  const suffix = Date.now().toString().slice(-4);
-  return `EMP-${suffix}-${randomPart}`;
-}
+const WEB3FORMS_ACCESS_KEY = 'YOUR_WEB3FORMS_ACCESS_KEY';
 
 @Component({
   selector: 'app-empanada-select',
   imports: [],
   templateUrl: './empanada-select.html',
   styleUrl: './empanada-select.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmpanadaSelect {
   private readonly orderService = inject(GenerateEmpanadaOrder);
+  private nextRowId = 2;
 
   readonly unitPrice = 20;
 
-  readonly customerName = signal<string>('');
-
-  onCustomerNameInput(event: Event): void {
-    const inputElement = event.target as HTMLInputElement;
-    this.customerName.set(inputElement.value);
-    this.clearError('customerName');
-    this.unchangedOrderNotice.set('');
-  }
-
-  readonly phoneNumber = signal<string>('');
-
-  onPhoneNumberInput(event: Event): void {
-    const inputElement = event.target as HTMLInputElement;
-    this.phoneNumber.set(inputElement.value);
-    this.clearError('phoneNumber');
-    this.unchangedOrderNotice.set('');
-  }
-
-  readonly flavors = signal<EmpanadaOption[]>([
+  readonly flavors: EmpanadaFlavorOption[] = [
     { label: 'Piña', value: 'pina' },
     { label: 'Manzana', value: 'manzana' },
     { label: 'Guayaba', value: 'guayaba' },
@@ -105,281 +40,149 @@ export class EmpanadaSelect {
     { label: 'Cajeta', value: 'cajeta' },
     { label: 'Calabaza', value: 'Calabaza' },
     { label: 'Fresa', value: 'fresa' },
-  ]);
+  ];
 
-  readonly selectedFlavor = signal<string>('');
-
-  readonly selectedFlavorLabel = computed(() => {
-    const currentValue = this.selectedFlavor();
-    return this.flavors().find((item) => item.value === currentValue)?.label ?? currentValue;
-  });
-
-  onFlavorChange(event: Event): void {
-    const selectElement = event.target as HTMLSelectElement;
-    this.selectedFlavor.set(selectElement.value);
-    this.clearError('flavor');
-    this.unchangedOrderNotice.set('');
-  }
-
-  readonly counts = signal<number[]>([
-    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
-    27, 28, 29, 30,
-  ]);
-  readonly selectedCount = signal<number>(1);
-
-  readonly liveTotal = computed(() => this.selectedCount() * this.unitPrice);
-
-  onCountChange(event: Event): void {
-    const selectElement = event.target as HTMLSelectElement;
-    this.selectedCount.set(Number(selectElement.value));
-    this.clearError('count');
-    this.unchangedOrderNotice.set('');
-  }
-
-  readonly selectedDeliveryType = signal<string>('');
-  readonly deliveryAddress = signal<string>('');
-
-  onDeliveryTypeChange(event: Event): void {
-    const selectElement = event.target as HTMLSelectElement;
-    const nextType = selectElement.value;
-    this.selectedDeliveryType.set(nextType);
-    this.clearError('deliveryType');
-    this.unchangedOrderNotice.set('');
-
-    if (nextType !== 'entrega') {
-      this.deliveryAddress.set('');
-      this.clearError('deliveryAddress');
-    }
-  }
-
-  onDeliveryAddressInput(event: Event): void {
-    const inputElement = event.target as HTMLInputElement;
-    this.deliveryAddress.set(inputElement.value);
-    this.clearError('deliveryAddress');
-    this.unchangedOrderNotice.set('');
-  }
-
-  readonly minDate = computed(() => formatLocalDate(new Date()));
-  readonly selectedDate = signal<string>('');
-
-  onDateChange(event: Event): void {
-    const inputElement = event.target as HTMLInputElement;
-    this.selectedDate.set(inputElement.value);
-    this.clearError('date');
-    this.unchangedOrderNotice.set('');
-  }
-
-  readonly timeSlots = signal<TimeSlotOption[]>([
-    { label: '09:00 AM', value: '09:00' },
-    { label: '09:30 AM', value: '09:30' },
-    { label: '10:00 AM', value: '10:00' },
-    { label: '10:30 AM', value: '10:30' },
-    { label: '11:00 AM', value: '11:00' },
-    { label: '11:30 AM', value: '11:30' },
-    { label: '12:00 PM', value: '12:00' },
-    { label: '12:30 PM', value: '12:30' },
-    { label: '01:00 PM', value: '13:00' },
-    { label: '01:30 PM', value: '13:30' },
-    { label: '02:00 PM', value: '14:00' },
-    { label: '02:30 PM', value: '14:30' },
-    { label: '03:00 PM', value: '15:00' },
-    { label: '03:30 PM', value: '15:30' },
-    { label: '04:00 PM', value: '16:00' },
-    { label: '04:30 PM', value: '16:30' },
-    { label: '05:00 PM', value: '17:00' },
-    { label: '05:30 PM', value: '17:30' },
-    { label: '06:00 PM', value: '18:00' },
-    { label: '06:30 PM', value: '18:30' },
-    { label: '07:00 PM', value: '19:00' },
-    { label: '07:30 PM', value: '19:30' },
-    { label: '08:00 PM', value: '20:00' },
-    { label: '08:30 PM', value: '20:30' },
-    { label: '09:00 PM', value: '21:00' },
-  ]);
-
-  readonly selectedTime = signal<string>('');
-
-  onTimeChange(event: Event): void {
-    const selectElement = event.target as HTMLSelectElement;
-    this.selectedTime.set(selectElement.value);
-    this.clearError('time');
-    this.unchangedOrderNotice.set('');
-  }
-
+  readonly customerName = signal<string>('');
   readonly customerEmail = signal<string>('');
+  readonly phoneNumber = signal<string>('');
+  readonly deliveryType = signal<'recoger' | 'entrega'>('recoger');
+  readonly deliveryAddress = signal<string>('');
+  readonly orderDate = signal<string>('');
+  readonly orderTime = signal<string>('');
 
-  onEmailInput(event: Event): void {
-    const inputElement = event.target as HTMLInputElement;
-    this.customerEmail.set(inputElement.value);
-    this.clearError('email');
-    this.unchangedOrderNotice.set('');
-  }
+  // Dynamic list of flavor + quantity rows
+  readonly flavorRows = signal<FlavorLineRow[]>([
+    { rowId: 1, flavorValue: 'pina', count: 1 },
+  ]);
 
-  readonly validationErrors = signal<OrderValidationErrors>({});
-  readonly hasValidationErrors = computed(() => Object.keys(this.validationErrors()).length > 0);
-  readonly generatedOrder = signal<GeneratedOrder | null>(null);
-  readonly customerOrders = signal<GeneratedOrder[]>([]);
-  readonly customerOrdersTotal = computed(() =>
-    this.customerOrders()
-      .filter((item) => item.status !== 'cerrado')
-      .reduce((sum, item) => sum + item.totalPrice, 0)
-  );
-  readonly unchangedOrderNotice = signal<string>('');
-  readonly isSendingEmail = signal<boolean>(false);
-  readonly emailStatusMessage = signal<string>('');
-  readonly emailStatusType = signal<'success' | 'error' | ''>('');
+  readonly isSubmitting = signal<boolean>(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly successMessage = signal<string | null>(null);
 
-  private getCurrentSnapshot(): OrderFormSnapshot {
-    const deliveryType = this.selectedDeliveryType().trim();
+  readonly resolvedLineItems = computed<EmpanadaOrderLineItemInput[]>(() => {
+    const merged = new Map<string, EmpanadaOrderLineItemInput>();
 
-    return {
-      customerName: this.customerName().trim(),
-      phoneNumber: this.phoneNumber().trim(),
-      flavorValue: this.selectedFlavor().trim(),
-      count: this.selectedCount(),
-      deliveryType,
-      deliveryAddress: deliveryType === 'entrega' ? this.deliveryAddress().trim() : '',
-      date: this.selectedDate().trim(),
-      time: this.selectedTime().trim(),
-      email: this.customerEmail().trim().toLowerCase(),
-    };
-  }
+    for (const row of this.flavorRows()) {
+      const qty = Math.max(0, Math.floor(Number(row.count) || 0));
+      if (!row.flavorValue || qty <= 0) {
+        continue;
+      }
 
-  private isSameAsGeneratedOrder(current: OrderFormSnapshot, existing: GeneratedOrder): boolean {
-    return (
-      current.customerName === existing.customerName &&
-      current.phoneNumber === existing.phoneNumber &&
-      current.flavorValue === existing.flavorValue &&
-      current.count === existing.count &&
-      current.deliveryType === existing.deliveryType &&
-      current.deliveryAddress === existing.deliveryAddress &&
-      current.date === existing.date &&
-      current.time === existing.time &&
-      current.email === existing.email
-    );
-  }
+      const flavorObj = this.flavors.find((f) => f.value === row.flavorValue);
+      const label = flavorObj?.label ?? row.flavorValue;
+      const existing = merged.get(row.flavorValue);
 
-  private clearError(field: keyof OrderValidationErrors): void {
-    const current = this.validationErrors();
-    if (!(field in current)) {
-      return;
-    }
-
-    const updated = { ...current };
-    delete updated[field];
-    this.validationErrors.set(updated);
-  }
-
-  private validateForm(snapshot: OrderFormSnapshot): OrderValidationErrors {
-    const errors: OrderValidationErrors = {};
-    const min = this.minDate();
-
-    if (!snapshot.customerName) {
-      errors.customerName = 'Ingresa tu nombre.';
-    } else if (snapshot.customerName.length < 2) {
-      errors.customerName = 'Ingresa un nombre válido (mínimo 2 caracteres).';
-    }
-
-    if (!snapshot.phoneNumber) {
-      errors.phoneNumber = 'Ingresa tu número de teléfono.';
-    } else if (!PHONE_REGEX.test(snapshot.phoneNumber)) {
-      errors.phoneNumber = 'Ingresa un número de teléfono válido.';
-    }
-
-    if (!snapshot.flavorValue) {
-      errors.flavor = 'Selecciona un sabor de empanada.';
-    }
-
-    if (!Number.isFinite(snapshot.count) || snapshot.count < 1) {
-      errors.count = 'Selecciona una cantidad válida (mínimo 1).';
-    }
-
-    if (snapshot.deliveryType !== 'recoger' && snapshot.deliveryType !== 'entrega') {
-      errors.deliveryType = 'Selecciona un tipo de entrega.';
-    }
-
-    if (snapshot.deliveryType === 'entrega') {
-      if (!snapshot.deliveryAddress) {
-        errors.deliveryAddress = 'Ingresa la dirección de entrega.';
-      } else if (snapshot.deliveryAddress.length < 5) {
-        errors.deliveryAddress = 'Ingresa una dirección más detallada (mínimo 5 caracteres).';
+      if (existing) {
+        existing.count += qty;
+        existing.total_price = existing.count * this.unitPrice;
+      } else {
+        merged.set(row.flavorValue, {
+          flavor_value: row.flavorValue,
+          flavor_label: label,
+          count: qty,
+          unit_price: this.unitPrice,
+          total_price: qty * this.unitPrice,
+        });
       }
     }
 
-    if (!snapshot.date) {
-      errors.date = 'Selecciona una fecha.';
-    } else if (snapshot.date < min) {
-      errors.date = `La fecha no puede ser anterior a ${min}.`;
-    }
+    return Array.from(merged.values());
+  });
 
-    if (!snapshot.time) {
-      errors.time = 'Selecciona una hora.';
-    }
+  readonly totalPieces = computed<number>(() =>
+    this.resolvedLineItems().reduce((sum, item) => sum + item.count, 0)
+  );
 
-    if (!snapshot.email) {
-      errors.email = 'Ingresa un correo electrónico.';
-    } else if (!EMAIL_REGEX.test(snapshot.email)) {
-      errors.email = 'Ingresa un correo electrónico válido (ejemplo: correo@ejemplo.com).';
-    }
+  readonly orderTotal = computed<number>(() =>
+    this.resolvedLineItems().reduce((sum, item) => sum + item.total_price, 0)
+  );
 
-    return errors;
+  clearError(): void {
+    this.errorMessage.set(null);
   }
 
-  private async saveOrderToSupabase(order: GeneratedOrder): Promise<EmpanadaOrderRecord> {
-    return this.orderService.insertEmpanadaOrder({
-      order_number: order.orderNumber,
-      customer_name: order.customerName,
-      customer_email: order.email,
-      phone_number: order.phoneNumber,
-      flavor_value: order.flavorValue,
-      flavor_label: order.flavorLabel,
-      count: order.count,
-      unit_price: order.unitPrice,
-      total_price: order.totalPrice,
-      delivery_type: order.deliveryType,
-      delivery_address: order.deliveryType === 'entrega' ? order.deliveryAddress : null,
-      order_date: order.date,
-      order_time: order.time,
-      status: order.status,
-    });
+  addFlavorRow(): void {
+    const used = new Set(this.flavorRows().map((r) => r.flavorValue));
+    const nextAvailable =
+      this.flavors.find((f) => !used.has(f.value))?.value ?? this.flavors[0].value;
+
+    this.flavorRows.update((rows) => [
+      ...rows,
+      { rowId: this.nextRowId++, flavorValue: nextAvailable, count: 1 },
+    ]);
   }
 
-  private async sendOrderToWeb3Forms(order: GeneratedOrder): Promise<void> {
-    const payload = {
-      access_key: WEB3FORMS_ACCESS_KEY,
-      subject: `Nuevo pedido de empanadas - ${order.orderNumber}`,
-      from_name: 'Pedido de Empanadas',
-      customer_name: order.customerName,
-      phone_number: order.phoneNumber,
-      email: order.email,
-      order_number: order.orderNumber,
-      flavor: order.flavorLabel,
-      count: order.count,
-      unit_price: `$${order.unitPrice}`,
-      total_price: `$${order.totalPrice}`,
-      delivery_type: order.deliveryType,
-      delivery_address: order.deliveryType === 'entrega' ? order.deliveryAddress : 'N/A',
-      order_date: order.date,
-      order_time: order.time,
-      status: order.status,
-      message: [
-        `Número de orden: ${order.orderNumber}`,
-        `Cliente: ${order.customerName}`,
-        `Teléfono: ${order.phoneNumber}`,
-        `Sabor: ${order.flavorLabel}`,
-        `Cantidad: ${order.count}`,
-        `Precio unitario: $${order.unitPrice}`,
-        `Total: $${order.count} × $${order.unitPrice} = $${order.totalPrice}`,
-        `Tipo de entrega: ${order.deliveryType}`,
-        order.deliveryType === 'entrega' ? `Dirección: ${order.deliveryAddress}` : null,
-        `Fecha: ${order.date}`,
-        `Hora: ${order.time}`,
-        `Estatus: ${order.status}`,
-        `Correo del cliente: ${order.email}`,
-      ]
-        .filter(Boolean)
-        .join('\n'),
-    };
+  removeFlavorRow(rowId: number): void {
+    if (this.flavorRows().length <= 1) {
+      return;
+    }
+    this.flavorRows.update((rows) => rows.filter((r) => r.rowId !== rowId));
+  }
+
+  onRowFlavorChange(rowId: number, event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.flavorRows.update((rows) =>
+      rows.map((r) => (r.rowId === rowId ? { ...r, flavorValue: value } : r))
+    );
+  }
+
+  onRowCountChange(rowId: number, event: Event): void {
+    const parsed = Number((event.target as HTMLInputElement).value);
+    const count = Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : 1;
+    this.flavorRows.update((rows) =>
+      rows.map((r) => (r.rowId === rowId ? { ...r, count } : r))
+    );
+  }
+
+  private generateOrderNumber(): string {
+    const p1 = Math.floor(1000 + Math.random() * 9000);
+    const p2 = Math.floor(1000 + Math.random() * 9000);
+    return `EMP-${p1}-${p2}`;
+  }
+
+  private async sendOrderEmailNotification(params: {
+    orderNumber: string;
+    customerName: string;
+    customerEmail: string;
+    phoneNumber: string | null;
+    items: EmpanadaOrderLineItemInput[];
+    totalPieces: number;
+    orderTotal: number;
+    deliveryType: 'recoger' | 'entrega';
+    deliveryAddress: string | null;
+    orderDate: string;
+    orderTime: string;
+  }): Promise<void> {
+    if (!WEB3FORMS_ACCESS_KEY || WEB3FORMS_ACCESS_KEY === 'YOUR_WEB3FORMS_ACCESS_KEY') {
+      return;
+    }
+
+    const itemsBreakdown = params.items
+      .map(
+        (item) =>
+          `• ${item.flavor_label}: ${item.count} ${item.count === 1 ? 'pieza' : 'piezas'} × $${item.unit_price} = $${item.total_price}`
+      )
+      .join('\n');
+
+    const deliveryLabel =
+      params.deliveryType === 'entrega'
+        ? `Entrega a domicilio (${params.deliveryAddress || 'Sin dirección'})`
+        : 'Recoger en tienda';
+
+    const message = [
+      `Nueva orden de empanadas: ${params.orderNumber}`,
+      `Cliente: ${params.customerName}`,
+      `Correo: ${params.customerEmail}`,
+      `Teléfono: ${params.phoneNumber || 'No proporcionado'}`,
+      ``,
+      `Detalle de sabores:`,
+      itemsBreakdown,
+      ``,
+      `Total de piezas: ${params.totalPieces}`,
+      `Total de la orden: $${params.orderTotal}`,
+      `Entrega: ${deliveryLabel}`,
+      `Fecha y hora: ${params.orderDate} a las ${params.orderTime}`,
+    ].join('\n');
 
     const response = await fetch(WEB3FORMS_ENDPOINT, {
       method: 'POST',
@@ -387,145 +190,116 @@ export class EmpanadaSelect {
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        access_key: WEB3FORMS_ACCESS_KEY,
+        subject: `Nuevo Pedido ${params.orderNumber} — $${params.orderTotal} (${params.customerName})`,
+        from_name: 'Repostería Los Lobos - Pedidos',
+        replyto: params.customerEmail,
+        order_number: params.orderNumber,
+        customer_name: params.customerName,
+        customer_email: params.customerEmail,
+        phone_number: params.phoneNumber || '—',
+        flavors_summary: itemsBreakdown,
+        total_pieces: params.totalPieces,
+        order_total: `$${params.orderTotal}`,
+        delivery_type: deliveryLabel,
+        order_date: params.orderDate,
+        order_time: params.orderTime,
+        message,
+      }),
     });
 
-    const data = (await response.json()) as { success?: boolean; message?: string };
-
-    if (!response.ok || !data.success) {
-      throw new Error(data.message || 'No se pudo enviar el correo mediante Web3Forms.');
+    if (!response.ok) {
+      throw new Error('La orden se guardó, pero falló el envío del correo de notificación.');
     }
   }
 
-  private async processOrderSideEffects(order: GeneratedOrder): Promise<void> {
-    this.isSendingEmail.set(true);
-    this.emailStatusMessage.set('Guardando pedido y enviando correo...');
-    this.emailStatusType.set('');
-
-    const [dbResult, emailResult] = await Promise.allSettled([
-      this.saveOrderToSupabase(order),
-      this.sendOrderToWeb3Forms(order),
-    ]);
-
-    const dbSaved = dbResult.status === 'fulfilled';
-    const emailSent = emailResult.status === 'fulfilled';
-
-    if (dbSaved) {
-      const savedRecord = dbResult.value;
-      const enrichedOrder: GeneratedOrder = {
-        ...order,
-        id: savedRecord.id,
-        customerId: savedRecord.customer_id,
-        phoneNumber: savedRecord.phone_number ?? order.phoneNumber,
-        status: savedRecord.status ?? 'abierto',
-      };
-      this.generatedOrder.set(enrichedOrder);
-      this.customerOrders.update((prev) => [enrichedOrder, ...prev]);
-    }
-
-    if (dbSaved && emailSent) {
-      this.emailStatusType.set('success');
-      this.emailStatusMessage.set(
-        `Pedido ${order.orderNumber} guardado y correo enviado correctamente.`
-      );
-    } else if (dbSaved && !emailSent) {
-      this.emailStatusType.set('error');
-      this.emailStatusMessage.set(
-        `Pedido ${order.orderNumber} guardado , pero falló el envío de correo.`
-      );
-    } else if (!dbSaved && emailSent) {
-      this.emailStatusType.set('error');
-      this.emailStatusMessage.set(
-        `Correo enviado para ${order.orderNumber}, pero no se pudo guardar.`
-      );
-    } else {
-      this.emailStatusType.set('error');
-      this.emailStatusMessage.set(
-        `No se pudo guardar el pedido ${order.orderNumber} ni enviar el correo.`
-      );
-    }
-
-    this.isSendingEmail.set(false);
-  }
-
-  generateOrder(): void {
-    if (this.isSendingEmail()) {
+  async submitOrder(): Promise<void> {
+    if (this.isSubmitting()) {
       return;
     }
 
-    const snapshot = this.getCurrentSnapshot();
-    const errors = this.validateForm(snapshot);
-    this.validationErrors.set(errors);
-
-    if (Object.keys(errors).length > 0) {
-      this.generatedOrder.set(null);
-      this.unchangedOrderNotice.set('');
-      this.emailStatusMessage.set('');
-      this.emailStatusType.set('');
+    const items = this.resolvedLineItems();
+    if (items.length === 0) {
+      this.errorMessage.set('Agrega al menos un sabor con cantidad mayor a 0.');
       return;
     }
 
-    const existingOrder = this.generatedOrder();
-    if (existingOrder && this.isSameAsGeneratedOrder(snapshot, existingOrder)) {
-      this.unchangedOrderNotice.set(
-        `Los datos del pedido no han cambiado. Se conserva la orden ${existingOrder.orderNumber}.`
+    if (!this.customerName().trim() || !this.customerEmail().trim()) {
+      this.errorMessage.set('Ingresa el nombre y correo electrónico del cliente.');
+      return;
+    }
+
+    if (!this.orderDate() || !this.orderTime()) {
+      this.errorMessage.set('Selecciona la fecha y hora de entrega.');
+      return;
+    }
+
+    if (this.deliveryType() === 'entrega' && !this.deliveryAddress().trim()) {
+      this.errorMessage.set('Ingresa la dirección de entrega.');
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+
+    const orderNumber = this.generateOrderNumber();
+    const cleanName = this.customerName().trim();
+    const cleanEmail = this.customerEmail().trim();
+    const cleanPhone = this.phoneNumber().trim() || null;
+    const cleanAddress =
+      this.deliveryType() === 'entrega' ? this.deliveryAddress().trim() : null;
+    const totalPieces = this.totalPieces();
+    const orderTotal = this.orderTotal();
+
+    try {
+      await this.orderService.insertMultiFlavorEmpanadaOrder({
+        order_number: orderNumber,
+        customer_name: cleanName,
+        customer_email: cleanEmail,
+        phone_number: cleanPhone,
+        items,
+        delivery_type: this.deliveryType(),
+        delivery_address: cleanAddress,
+        order_date: this.orderDate(),
+        order_time: this.orderTime(),
+        status: 'abierto',
+      });
+
+      try {
+        await this.sendOrderEmailNotification({
+          orderNumber,
+          customerName: cleanName,
+          customerEmail: cleanEmail,
+          phoneNumber: cleanPhone,
+          items,
+          totalPieces,
+          orderTotal,
+          deliveryType: this.deliveryType(),
+          deliveryAddress: cleanAddress,
+          orderDate: this.orderDate(),
+          orderTime: this.orderTime(),
+        });
+      } catch (emailErr: unknown) {
+        this.errorMessage.set(
+          emailErr instanceof Error
+            ? emailErr.message
+            : 'Orden guardada, pero no se pudo enviar el correo.'
+        );
+      }
+
+      this.successMessage.set(
+        `Orden ${orderNumber} creada (${totalPieces} piezas — Total: $${orderTotal}).`
       );
-      return;
+
+      this.flavorRows.set([{ rowId: this.nextRowId++, flavorValue: 'pina', count: 1 }]);
+    } catch (err: unknown) {
+      this.errorMessage.set(
+        err instanceof Error ? err.message : 'No se pudo registrar la orden.'
+      );
+    } finally {
+      this.isSubmitting.set(false);
     }
-
-    this.unchangedOrderNotice.set('');
-    const totalPrice = snapshot.count * this.unitPrice;
-
-    const newOrder: GeneratedOrder = {
-      orderNumber: createOrderNumber(),
-      customerName: snapshot.customerName,
-      phoneNumber: snapshot.phoneNumber,
-      flavorValue: snapshot.flavorValue,
-      flavorLabel: this.selectedFlavorLabel(),
-      count: snapshot.count,
-      unitPrice: this.unitPrice,
-      totalPrice,
-      deliveryType: snapshot.deliveryType,
-      deliveryAddress: snapshot.deliveryAddress,
-      date: snapshot.date,
-      time: snapshot.time,
-      email: snapshot.email,
-      status: 'abierto',
-    };
-
-    this.generatedOrder.set(newOrder);
-    void this.processOrderSideEffects(newOrder);
-  }
-
-  addAnotherOrderForCustomer(): void {
-    this.selectedFlavor.set('');
-    this.selectedCount.set(1);
-    this.selectedDeliveryType.set('');
-    this.deliveryAddress.set('');
-    this.selectedDate.set('');
-    this.selectedTime.set('');
-    this.validationErrors.set({});
-    this.unchangedOrderNotice.set('');
-    this.emailStatusMessage.set('');
-    this.emailStatusType.set('');
-    this.generatedOrder.set(null);
-  }
-
-  resetOrder(): void {
-    this.customerName.set('');
-    this.phoneNumber.set('');
-    this.selectedFlavor.set('');
-    this.selectedCount.set(1);
-    this.selectedDeliveryType.set('');
-    this.deliveryAddress.set('');
-    this.selectedDate.set('');
-    this.selectedTime.set('');
-    this.customerEmail.set('');
-    this.validationErrors.set({});
-    this.unchangedOrderNotice.set('');
-    this.emailStatusMessage.set('');
-    this.emailStatusType.set('');
-    this.generatedOrder.set(null);
-    this.customerOrders.set([]);
   }
 }
