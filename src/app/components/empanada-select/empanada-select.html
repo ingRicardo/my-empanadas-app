@@ -52,9 +52,13 @@
       </div>
 
       @for (row of flavorRows(); track row.rowId) {
-        <div class="flavor-line-row">
+        <div
+          class="flavor-line-row"
+          [class.flavor-line-duplicate]="isRowDuplicate(row.flavorValue)"
+        >
           <select
             aria-label="Sabor de empanada"
+            [class.select-duplicate]="isRowDuplicate(row.flavorValue)"
             [value]="row.flavorValue"
             (change)="onRowFlavorChange(row.rowId, $event)"
           >
@@ -85,6 +89,12 @@
             </button>
           }
         </div>
+      }
+
+      @if (hasDuplicateFlavors()) {
+        <p class="duplicate-inline-warning" role="alert">
+          Selecciona otro sabor: <strong>{{ duplicateFlavorLabels().join(', ') }}</strong> ya está seleccionado en otra fila. No se puede generar la orden.
+        </p>
       }
 
       <div class="order-summary-box">
@@ -163,7 +173,11 @@
       </div>
     }
 
-    <button type="submit" class="btn-submit" [disabled]="isSubmitting()">
+    <button
+      type="submit"
+      class="btn-submit"
+      [disabled]="isSubmitting() || hasDuplicateFlavors()"
+    >
       {{ isSubmitting() ? 'Guardando orden...' : 'Hacer pedido ($' + orderTotal() + ')' }}
     </button>
   </form>

@@ -16,7 +16,7 @@ export interface EmpanadaFlavorOption {
 }
 
 const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
-const WEB3FORMS_ACCESS_KEY = 'YOUR_WEB3FORMS_ACCESS_KEY';
+const WEB3FORMS_ACCESS_KEY = '69afbcc4-881d-40ae-ab4a-9b96cc5f81b6';
 
 @Component({
   selector: 'app-empanada-select',
@@ -58,6 +58,43 @@ export class EmpanadaSelect {
   readonly isSubmitting = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
+
+  // Detects any flavorValue selected in 2 or more rows
+  readonly duplicateFlavorValues = computed<Set<string>>(() => {
+    const counts = new Map<string, number>();
+    for (const row of this.flavorRows()) {
+      const val = row.flavorValue?.trim();
+      if (!val) {
+        continue;
+      }
+      counts.set(val, (counts.get(val) ?? 0) + 1);
+    }
+
+    const duplicates = new Set<string>();
+    for (const [val, qty] of counts.entries()) {
+      if (qty > 1) {
+        duplicates.add(val);
+      }
+    }
+    return duplicates;
+  });
+
+  readonly duplicateFlavorLabels = computed<string[]>(() => {
+    const labels: string[] = [];
+    for (const val of this.duplicateFlavorValues()) {
+      const found = this.flavors.find((f) => f.value === val);
+      labels.push(found?.label ?? val);
+    }
+    return labels;
+  });
+
+  readonly hasDuplicateFlavors = computed<boolean>(
+    () => this.duplicateFlavorValues().size > 0
+  );
+
+  isRowDuplicate(flavorValue: string): boolean {
+    return this.duplicateFlavorValues().has(flavorValue);
+  }
 
   readonly resolvedLineItems = computed<EmpanadaOrderLineItemInput[]>(() => {
     const merged = new Map<string, EmpanadaOrderLineItemInput>();
@@ -102,14 +139,18 @@ export class EmpanadaSelect {
   }
 
   addFlavorRow(): void {
-    const used = new Set(this.flavorRows().map((r) => r.flavorValue));
-    const nextAvailable =
-      this.flavors.find((f) => !used.has(f.value))?.value ?? this.flavors[0].value;
-
     this.flavorRows.update((rows) => [
       ...rows,
-      { rowId: this.nextRowId++, flavorValue: nextAvailable, count: 1 },
+      { rowId: this.nextRowId++, flavorValue: this.flavors[0].value, count: 1 },
     ]);
+
+    if (this.hasDuplicateFlavors()) {
+      this.errorMessage.set(
+        `Selecciona otro sabor: ya elegiste ${this.duplicateFlavorLabels().join(', ')} en otra fila. No se puede generar la orden con sabores repetidos.`
+      );
+    } else {
+      this.errorMessage.set(null);
+    }
   }
 
   removeFlavorRow(rowId: number): void {
@@ -117,6 +158,9 @@ export class EmpanadaSelect {
       return;
     }
     this.flavorRows.update((rows) => rows.filter((r) => r.rowId !== rowId));
+    if (!this.hasDuplicateFlavors()) {
+      this.errorMessage.set(null);
+    }
   }
 
   onRowFlavorChange(rowId: number, event: Event): void {
@@ -124,6 +168,13 @@ export class EmpanadaSelect {
     this.flavorRows.update((rows) =>
       rows.map((r) => (r.rowId === rowId ? { ...r, flavorValue: value } : r))
     );
+    if (this.hasDuplicateFlavors()) {
+      this.errorMessage.set(
+        `Selecciona otro sabor: ${this.duplicateFlavorLabels().join(', ')} está repetido. No se puede generar la orden.`
+      );
+    } else {
+      this.errorMessage.set(null);
+    }
   }
 
   onRowCountChange(rowId: number, event: Event): void {
@@ -153,8 +204,11 @@ export class EmpanadaSelect {
     orderDate: string;
     orderTime: string;
   }): Promise<void> {
-    if (!WEB3FORMS_ACCESS_KEY || WEB3FORMS_ACCESS_KEY === 'YOUR_WEB3FORMS_ACCESS_KEY') {
-      return;
+    const trimmedKey = WEB3FORMS_ACCESS_KEY.trim();
+    if (!trimmedKey || trimmedKey === 'YOUR_WEB3FORMS_ACCESS_KEY') {
+      throw new Error(
+        'Falta configurar tu Access Key real de Web3Forms en empanada-select.ts.'
+      );
     }
 
     const itemsBreakdown = params.items
@@ -184,38 +238,56 @@ export class EmpanadaSelect {
       `Fecha y hora: ${params.orderDate} a las ${params.orderTime}`,
     ].join('\n');
 
+    const formData = new FormData();
+    formData.append('access_key', trimmedKey);
+    formData.append(
+      'subject',
+      `Nuevo Pedido ${params.orderNumber} — $${params.orderTotal} (${params.customerName})`
+    );
+    formData.append('from_name', 'Repostería Los Lobos - Pedidos');
+    formData.append('name', params.customerName);
+    formData.append('email', params.customerEmail);
+    formData.append('replyto', params.customerEmail);
+    formData.append('order_number', params.orderNumber);
+    formData.append('phone_number', params.phoneNumber || '—');
+    formData.append('flavors_summary', itemsBreakdown);
+    formData.append('total_pieces', String(params.totalPieces));
+    formData.append('order_total', `$${params.orderTotal}`);
+    formData.append('delivery_type', deliveryLabel);
+    formData.append('order_date', params.orderDate);
+    formData.append('order_time', params.orderTime);
+    formData.append('message', message);
+
     const response = await fetch(WEB3FORMS_ENDPOINT, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
         Accept: 'application/json',
       },
-      body: JSON.stringify({
-        access_key: WEB3FORMS_ACCESS_KEY,
-        subject: `Nuevo Pedido ${params.orderNumber} — $${params.orderTotal} (${params.customerName})`,
-        from_name: 'Repostería Los Lobos - Pedidos',
-        replyto: params.customerEmail,
-        order_number: params.orderNumber,
-        customer_name: params.customerName,
-        customer_email: params.customerEmail,
-        phone_number: params.phoneNumber || '—',
-        flavors_summary: itemsBreakdown,
-        total_pieces: params.totalPieces,
-        order_total: `$${params.orderTotal}`,
-        delivery_type: deliveryLabel,
-        order_date: params.orderDate,
-        order_time: params.orderTime,
-        message,
-      }),
+      body: formData,
     });
 
-    if (!response.ok) {
-      throw new Error('La orden se guardó, pero falló el envío del correo de notificación.');
+    const data = (await response.json().catch(() => null)) as {
+      success?: boolean;
+      message?: string;
+    } | null;
+
+    if (!response.ok || !data?.success) {
+      throw new Error(
+        data?.message ||
+          'La orden se guardó, pero Web3Forms rechazó el envío del correo.'
+      );
     }
   }
 
   async submitOrder(): Promise<void> {
     if (this.isSubmitting()) {
+      return;
+    }
+
+    if (this.hasDuplicateFlavors()) {
+      this.errorMessage.set(
+        `Selecciona otro sabor: hay sabores repetidos (${this.duplicateFlavorLabels().join(', ')}). No se puede generar la orden.`
+      );
       return;
     }
 
