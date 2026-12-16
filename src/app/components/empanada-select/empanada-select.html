@@ -56,38 +56,57 @@
           class="flavor-line-row"
           [class.flavor-line-duplicate]="isRowDuplicate(row.flavorValue)"
         >
-          <select
-            aria-label="Sabor de empanada"
-            [class.select-duplicate]="isRowDuplicate(row.flavorValue)"
-            [value]="row.flavorValue"
-            (change)="onRowFlavorChange(row.rowId, $event)"
-          >
-            @for (flavor of flavors; track flavor.value) {
-              <option [value]="flavor.value">{{ flavor.label }}</option>
-            }
-          </select>
-
-          <input
-            type="number"
-            min="1"
-            step="1"
-            aria-label="Cantidad de piezas"
-            [value]="row.count"
-            (input)="onRowCountChange(row.rowId, $event)"
-          />
-
-          <span class="line-subtotal">${{ row.count * unitPrice }}</span>
-
-          @if (flavorRows().length > 1) {
-            <button
-              type="button"
-              class="btn-remove-line"
-              aria-label="Quitar sabor"
-              (click)="removeFlavorRow(row.rowId)"
+          <div class="flavor-select-wrap">
+            <label class="flavor-row-label" [for]="'flavor-select-' + row.rowId">
+              Sabor
+            </label>
+            <select
+              [id]="'flavor-select-' + row.rowId"
+              class="flavor-select"
+              aria-label="Sabor de empanada"
+              [class.select-duplicate]="isRowDuplicate(row.flavorValue)"
+              [value]="row.flavorValue"
+              (change)="onRowFlavorChange(row.rowId, $event)"
             >
-              ×
-            </button>
-          }
+              @for (flavor of flavors; track flavor.value) {
+                <option [value]="flavor.value">{{ flavor.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="flavor-meta-row">
+            <div class="flavor-qty-wrap">
+              <label class="flavor-row-label" [for]="'flavor-qty-' + row.rowId">
+                Piezas
+              </label>
+              <input
+                [id]="'flavor-qty-' + row.rowId"
+                class="flavor-qty-input"
+                type="number"
+                min="1"
+                step="1"
+                aria-label="Cantidad de piezas"
+                [value]="row.count"
+                (input)="onRowCountChange(row.rowId, $event)"
+              />
+            </div>
+
+            <div class="flavor-subtotal-wrap">
+              <span class="flavor-row-label">Subtotal</span>
+              <span class="line-subtotal">${{ row.count * unitPrice }}</span>
+            </div>
+
+            @if (flavorRows().length > 1) {
+              <button
+                type="button"
+                class="btn-remove-line"
+                aria-label="Quitar sabor"
+                (click)="removeFlavorRow(row.rowId)"
+              >
+                ×
+              </button>
+            }
+          </div>
         </div>
       }
 
