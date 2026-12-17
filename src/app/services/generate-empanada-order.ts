@@ -408,6 +408,100 @@ export class GenerateEmpanadaOrder {
     return data as EmpanadaOrderRecord;
   }
 
+  async deleteEmpanadaOrder(orderId: number): Promise<void> {
+    if (!this.client) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
+
+    const { error } = await this.client
+      .from('empanada_orders')
+      .delete()
+      .eq('id', orderId);
+
+    if (error) {
+      throw new Error(`Error al eliminar el pedido: ${error.message}`);
+    }
+  }
+
+  async deleteEmpanadaOrderBundle(
+    orderIds: number[],
+    orderNumber?: string | null
+  ): Promise<void> {
+    if (!this.client) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
+
+    if (orderIds.length > 0) {
+      const { error } = await this.client
+        .from('empanada_orders')
+        .delete()
+        .in('id', orderIds);
+
+      if (error) {
+        throw new Error(`Error al eliminar la orden: ${error.message}`);
+      }
+      return;
+    }
+
+    const cleanOrderNumber = orderNumber?.trim();
+    if (cleanOrderNumber) {
+      const { error } = await this.client
+        .from('empanada_orders')
+        .delete()
+        .eq('order_number', cleanOrderNumber);
+
+      if (error) {
+        throw new Error(`Error al eliminar la orden ${cleanOrderNumber}: ${error.message}`);
+      }
+    }
+  }
+
+  async deleteOrdersByCustomer(
+    orderIds: number[],
+    customerId?: number | null,
+    customerEmail?: string | null
+  ): Promise<void> {
+    if (!this.client) {
+      throw new Error('Supabase client is only available in the browser.');
+    }
+
+    if (orderIds.length > 0) {
+      const { error } = await this.client
+        .from('empanada_orders')
+        .delete()
+        .in('id', orderIds);
+
+      if (error) {
+        throw new Error(`Error al eliminar los pedidos del cliente: ${error.message}`);
+      }
+      return;
+    }
+
+    if (customerId !== null && customerId !== undefined) {
+      const { error } = await this.client
+        .from('empanada_orders')
+        .delete()
+        .eq('customer_id', customerId);
+
+      if (error) {
+        throw new Error(`Error al eliminar los pedidos del cliente: ${error.message}`);
+      }
+      return;
+    }
+
+    const normalizedEmail = customerEmail?.trim().toLowerCase();
+    if (normalizedEmail && normalizedEmail !== '—') {
+      const { error } = await this.client
+        .from('empanada_orders')
+        .delete()
+        .ilike('customer_email', normalizedEmail);
+
+      if (error) {
+        throw new Error(`Error al eliminar los pedidos del cliente: ${error.message}`);
+      }
+    }
+  }
+
   async insertCakeOrder(order: CakeOrderInsert): Promise<CakeOrderRecord> {
     if (!this.client) {
       throw new Error('Supabase client is only available in the browser.');

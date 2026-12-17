@@ -425,7 +425,8 @@
 }
 
 .batch-top-right,
-.order-badges {
+.order-badges,
+.card-top-actions {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -515,8 +516,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   padding-bottom: 0.65rem;
   border-bottom: 1px solid #ede0d9;
+  flex-wrap: wrap;
 }
 
 .order-number,
@@ -544,6 +547,105 @@
 .delivery-badge.badge-delivery {
   background-color: #fef3c7;
   color: #b45309;
+}
+
+.btn-delete-customer-orders,
+.btn-delete-order,
+.btn-delete-item {
+  font-family: inherit;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1px solid #fca5a5;
+  background-color: #fef2f2;
+  color: #b91c1c;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-delete-customer-orders {
+  padding: 0.26rem 0.65rem;
+  font-size: 0.78rem;
+}
+
+.btn-delete-order {
+  padding: 0.24rem 0.6rem;
+  font-size: 0.76rem;
+  border-radius: 999px;
+}
+
+.btn-delete-item {
+  padding: 0.16rem 0.48rem;
+  font-size: 0.74rem;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.btn-delete-customer-orders:hover:not(:disabled),
+.btn-delete-order:hover:not(:disabled),
+.btn-delete-item:hover:not(:disabled) {
+  background-color: #fee2e2;
+}
+
+.btn-delete-customer-orders:disabled,
+.btn-delete-order:disabled,
+.btn-delete-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.inline-delete-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 8px;
+  background-color: #fef2f2;
+  border: 1px solid #f87171;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #991b1b;
+  flex-wrap: wrap;
+}
+
+.btn-confirm-delete,
+.btn-confirm-delete-sm {
+  padding: 0.18rem 0.48rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: none;
+  background-color: #dc2626;
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn-cancel-delete,
+.btn-cancel-delete-sm {
+  padding: 0.18rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background-color: #fff;
+  color: #374151;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.order-flavor-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.35rem 0;
+}
+
+.inline-item-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
 }
 
 .card-body p {
