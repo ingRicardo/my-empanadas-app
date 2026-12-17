@@ -229,8 +229,8 @@
         @for (batch of dailyBatches(); track batch.id) {
           <div class="batch-item-card">
             <div class="batch-item-top">
-              <div>
-                <strong>{{ batch.flavor_label }}</strong>
+              <div class="batch-flavor-heading">
+                <strong class="batch-flavor-title">{{ batch.flavor_label }}</strong>
                 <span class="batch-unit-tag">${{ getBatchUnitPrice(batch) }} c/u</span>
               </div>
               <div class="batch-top-right">
@@ -341,7 +341,7 @@
             <p><strong>Nombre:</strong> {{ group.customerName }}</p>
             <p><strong>Teléfono:</strong> {{ group.customerPhone }}</p>
             <p><strong>Email:</strong> {{ group.customerEmail }}</p>
-            <p>
+            <p class="customer-total-line">
               <strong>Total cliente:</strong> {{ group.totalPieces }} piezas =
               <span class="price-highlight">${{ group.totalPrice }}</span>
             </p>
@@ -378,13 +378,13 @@
                   </div>
 
                   @for (item of bundle.items; track item.id) {
-                    <p>
+                    <p class="order-flavor-line">
                       <strong>{{ item.flavor_label }}:</strong>
                       {{ item.count }} × ${{ item.unit_price }} = ${{ item.total_price }}
                     </p>
                   }
 
-                  <p>
+                  <p class="order-total-line">
                     <strong>Total orden:</strong> {{ bundle.orderPieces }} piezas =
                     <span
                       class="price-highlight"
@@ -396,7 +396,9 @@
                       <span class="closed-note">(no incluido en total)</span>
                     }
                   </p>
-                  <p><strong>Fecha y hora:</strong> {{ bundle.orderDate }} — {{ bundle.orderTime }}</p>
+                  <p class="order-meta-line">
+                    <strong>Fecha y hora:</strong> {{ bundle.orderDate }} — {{ bundle.orderTime }}
+                  </p>
 
                   @if (bundle.deliveryType === 'entrega' && bundle.deliveryAddress) {
                     <p class="address-line">
