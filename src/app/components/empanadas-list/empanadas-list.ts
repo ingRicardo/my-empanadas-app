@@ -73,6 +73,10 @@ export class EmpanadasList implements OnInit {
   readonly orders = signal<EmpanadaOrderRecord[]>([]);
   readonly isLoading = signal<boolean>(false);
   readonly updatingOrderIds = signal<number[]>([]);
+  readonly deletingOrderIds = signal<number[]>([]);
+  readonly confirmDeleteCustomerKey = signal<string | null>(null);
+  readonly confirmDeleteBundleNumber = signal<string | null>(null);
+  readonly confirmDeleteItemId = signal<number | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly searchQuery = signal<string>('');
   readonly deliveryFilter = signal<string>('todos');
@@ -641,8 +645,134 @@ export class EmpanadasList implements OnInit {
     return this.updatingOrderIds().includes(orderId);
   }
 
+  isDeletingOrder(orderId: number): boolean {
+    return this.deletingOrderIds().includes(orderId);
+  }
+
+  isDeletingBundle(bundle: GroupedOrderBundle): boolean {
+    return bundle.items.some((item) => this.deletingOrderIds().includes(item.id));
+  }
+
+  isDeletingCustomerOrders(group: CustomerOrdersCardGroup): boolean {
+    return group.orders.some((order) => this.deletingOrderIds().includes(order.id));
+  }
+
   isUpdatingBundle(bundle: GroupedOrderBundle): boolean {
-    return bundle.items.some((item) => this.updatingOrderIds().includes(item.id));
+    return (
+      this.isDeletingBundle(bundle) ||
+      bundle.items.some((item) => this.updatingOrderIds().includes(item.id))
+    );
+  }
+
+  requestDeleteCustomerOrders(cardKey: string): void {
+    this.errorMessage.set(null);
+    this.confirmDeleteBundleNumber.set(null);
+    this.confirmDeleteItemId.set(null);
+    this.confirmDeleteCustomerKey.set(cardKey);
+  }
+
+  cancelDeleteCustomerOrders(): void {
+    this.confirmDeleteCustomerKey.set(null);
+  }
+
+  async deleteCustomerOrders(group: CustomerOrdersCardGroup): Promise<void> {
+    const idsToDelete = group.orders.map((o) => o.id);
+    if (idsToDelete.some((id) => this.isDeletingOrder(id))) {
+      return;
+    }
+
+    this.confirmDeleteCustomerKey.set(null);
+    this.errorMessage.set(null);
+    this.deletingOrderIds.update((ids) => [...ids, ...idsToDelete]);
+
+    try {
+      await this.orderService.deleteOrdersByCustomer(
+        idsToDelete,
+        group.customerId,
+        group.customerEmail
+      );
+      const deletedSet = new Set(idsToDelete);
+      this.orders.update((list) => list.filter((item) => !deletedSet.has(item.id)));
+    } catch (err: unknown) {
+      this.errorMessage.set(
+        err instanceof Error
+          ? err.message
+          : 'No se pudieron eliminar los pedidos del cliente.'
+      );
+    } finally {
+      const deletedSet = new Set(idsToDelete);
+      this.deletingOrderIds.update((ids) => ids.filter((id) => !deletedSet.has(id)));
+    }
+  }
+
+  requestDeleteBundle(orderNumber: string): void {
+    this.errorMessage.set(null);
+    this.confirmDeleteCustomerKey.set(null);
+    this.confirmDeleteItemId.set(null);
+    this.confirmDeleteBundleNumber.set(orderNumber);
+  }
+
+  cancelDeleteBundle(): void {
+    this.confirmDeleteBundleNumber.set(null);
+  }
+
+  async deleteBundle(bundle: GroupedOrderBundle): Promise<void> {
+    const idsToDelete = bundle.items.map((item) => item.id);
+    if (idsToDelete.some((id) => this.isDeletingOrder(id))) {
+      return;
+    }
+
+    this.confirmDeleteBundleNumber.set(null);
+    this.errorMessage.set(null);
+    this.deletingOrderIds.update((ids) => [...ids, ...idsToDelete]);
+
+    try {
+      await this.orderService.deleteEmpanadaOrderBundle(
+        idsToDelete,
+        bundle.orderNumber
+      );
+      const deletedSet = new Set(idsToDelete);
+      this.orders.update((list) => list.filter((item) => !deletedSet.has(item.id)));
+    } catch (err: unknown) {
+      this.errorMessage.set(
+        err instanceof Error ? err.message : 'No se pudo eliminar la orden.'
+      );
+    } finally {
+      const deletedSet = new Set(idsToDelete);
+      this.deletingOrderIds.update((ids) => ids.filter((id) => !deletedSet.has(id)));
+    }
+  }
+
+  requestDeleteOrderItem(itemId: number): void {
+    this.errorMessage.set(null);
+    this.confirmDeleteCustomerKey.set(null);
+    this.confirmDeleteBundleNumber.set(null);
+    this.confirmDeleteItemId.set(itemId);
+  }
+
+  cancelDeleteOrderItem(): void {
+    this.confirmDeleteItemId.set(null);
+  }
+
+  async deleteOrderItem(item: EmpanadaOrderRecord): Promise<void> {
+    if (this.isDeletingOrder(item.id)) {
+      return;
+    }
+
+    this.confirmDeleteItemId.set(null);
+    this.errorMessage.set(null);
+    this.deletingOrderIds.update((ids) => [...ids, item.id]);
+
+    try {
+      await this.orderService.deleteEmpanadaOrder(item.id);
+      this.orders.update((list) => list.filter((row) => row.id !== item.id));
+    } catch (err: unknown) {
+      this.errorMessage.set(
+        err instanceof Error ? err.message : 'No se pudo eliminar el sabor del pedido.'
+      );
+    } finally {
+      this.deletingOrderIds.update((ids) => ids.filter((id) => id !== item.id));
+    }
   }
 
   async onBundleStatusChange(bundle: GroupedOrderBundle, event: Event): Promise<void> {

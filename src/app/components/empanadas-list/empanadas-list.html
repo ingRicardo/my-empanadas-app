@@ -332,9 +332,42 @@
                 {{ group.orderBundles[0].orderNumber }}
               }
             </span>
-            <span class="orders-count-badge">
-              {{ group.orderBundles.length }} {{ group.orderBundles.length === 1 ? 'orden' : 'órdenes' }}
-            </span>
+            <div class="card-top-actions">
+              <span class="orders-count-badge">
+                {{ group.orderBundles.length }} {{ group.orderBundles.length === 1 ? 'orden' : 'órdenes' }}
+              </span>
+
+              @if (confirmDeleteCustomerKey() !== group.cardKey) {
+                <button
+                  type="button"
+                  class="btn-delete-customer-orders"
+                  [disabled]="isDeletingCustomerOrders(group)"
+                  (click)="requestDeleteCustomerOrders(group.cardKey)"
+                >
+                  {{ isDeletingCustomerOrders(group) ? 'Eliminando...' : 'Eliminar pedidos' }}
+                </button>
+              } @else {
+                <div class="inline-delete-confirm" role="alert">
+                  <span>¿Borrar todos los pedidos de {{ group.customerName }}?</span>
+                  <button
+                    type="button"
+                    class="btn-confirm-delete"
+                    [disabled]="isDeletingCustomerOrders(group)"
+                    (click)="deleteCustomerOrders(group)"
+                  >
+                    Sí, eliminar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-cancel-delete"
+                    [disabled]="isDeletingCustomerOrders(group)"
+                    (click)="cancelDeleteCustomerOrders()"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              }
+            </div>
           </div>
 
           <div class="card-body">
@@ -374,14 +407,77 @@
                       >
                         {{ bundle.deliveryType === 'entrega' ? 'Entrega' : 'Recoger' }}
                       </span>
+
+                      @if (confirmDeleteBundleNumber() !== bundle.orderNumber) {
+                        <button
+                          type="button"
+                          class="btn-delete-order"
+                          [disabled]="isDeletingBundle(bundle)"
+                          (click)="requestDeleteBundle(bundle.orderNumber)"
+                        >
+                          {{ isDeletingBundle(bundle) ? 'Eliminando...' : 'Eliminar orden' }}
+                        </button>
+                      } @else {
+                        <div class="inline-delete-confirm" role="alert">
+                          <span>¿Eliminar {{ bundle.orderNumber }}?</span>
+                          <button
+                            type="button"
+                            class="btn-confirm-delete"
+                            [disabled]="isDeletingBundle(bundle)"
+                            (click)="deleteBundle(bundle)"
+                          >
+                            Sí
+                          </button>
+                          <button
+                            type="button"
+                            class="btn-cancel-delete"
+                            [disabled]="isDeletingBundle(bundle)"
+                            (click)="cancelDeleteBundle()"
+                          >
+                            No
+                          </button>
+                        </div>
+                      }
                     </div>
                   </div>
 
                   @for (item of bundle.items; track item.id) {
-                    <p class="order-flavor-line">
-                      <strong>{{ item.flavor_label }}:</strong>
-                      {{ item.count }} × ${{ item.unit_price }} = ${{ item.total_price }}
-                    </p>
+                    <div class="order-flavor-row">
+                      <p class="order-flavor-line">
+                        <strong>{{ item.flavor_label }}:</strong>
+                        {{ item.count }} × ${{ item.unit_price }} = ${{ item.total_price }}
+                      </p>
+
+                      @if (confirmDeleteItemId() !== item.id) {
+                        <button
+                          type="button"
+                          class="btn-delete-item"
+                          [disabled]="isDeletingOrder(item.id)"
+                          (click)="requestDeleteOrderItem(item.id)"
+                        >
+                          {{ isDeletingOrder(item.id) ? '...' : 'Quitar' }}
+                        </button>
+                      } @else {
+                        <span class="inline-item-confirm">
+                          <button
+                            type="button"
+                            class="btn-confirm-delete-sm"
+                            [disabled]="isDeletingOrder(item.id)"
+                            (click)="deleteOrderItem(item)"
+                          >
+                            Quitar
+                          </button>
+                          <button
+                            type="button"
+                            class="btn-cancel-delete-sm"
+                            [disabled]="isDeletingOrder(item.id)"
+                            (click)="cancelDeleteOrderItem()"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      }
+                    </div>
                   }
 
                   <p class="order-total-line">
