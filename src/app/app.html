@@ -1,11 +1,11 @@
-<header class="navbar">
-  <div class="navbar-inner">
-    <a routerLink="/" class="navbar-brand">
-      <span class="brand-badge">🥟</span>
-      <span class="brand-title">Empanadas App</span>
+<header class="top-nav">
+  <div class="nav-container">
+    <a routerLink="/" class="brand">
+      <span class="brand-icon">🥟</span>
+      <span class="brand-text">Empanadas App</span>
     </a>
 
-    <nav class="navbar-links" aria-label="Navegación principal">
+    <nav class="nav-links" aria-label="Navegación principal">
       <a
         routerLink="/"
         routerLinkActive="active"
@@ -14,6 +14,7 @@
       >
         Home
       </a>
+
       <a
         routerLink="/empanadas-orders"
         routerLinkActive="active"
@@ -21,13 +22,16 @@
       >
         Empanadas Orders
       </a>
-      <a
-        routerLink="/cake-orders"
-        routerLinkActive="active"
-        class="nav-link"
+
+      <span
+        class="nav-link nav-link-disabled"
+        aria-disabled="true"
+        tabindex="-1"
+        title="Temporalmente deshabilitado"
       >
         Cake Orders
-      </a>
+      </span>
+
       <a
         routerLink="/customers"
         routerLinkActive="active"
