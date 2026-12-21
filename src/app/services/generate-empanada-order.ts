@@ -186,6 +186,13 @@ export class GenerateEmpanadaOrder {
     const normalizedEmail = input.customer_email.trim().toLowerCase();
     const normalizedPhone = input.phone_number?.trim() || null;
 
+    // Fetch existing customer so we can also catch legacy orders matched by previous email
+    const { data: existingCustomer } = await this.client
+      .from('empanada_customers')
+      .select('customer_email')
+      .eq('id', customerId)
+      .maybeSingle();
+
     const { data, error } = await this.client
       .from('empanada_customers')
       .update({
@@ -201,7 +208,40 @@ export class GenerateEmpanadaOrder {
       throw new Error(`Error al actualizar cliente: ${error.message}`);
     }
 
-    return data as EmpanadaCustomerRecord;
+    const updatedCustomer = data as EmpanadaCustomerRecord;
+
+    // empanada_orders does not have a phone_number column; phone is hydrated from empanada_customers
+    const orderSyncPayload = {
+      customer_name: updatedCustomer.customer_name,
+      customer_email: updatedCustomer.customer_email,
+    };
+
+    const { error: syncByIdError } = await this.client
+      .from('empanada_orders')
+      .update(orderSyncPayload)
+      .eq('customer_id', customerId);
+
+    if (syncByIdError) {
+      throw new Error(
+        `Cliente actualizado, pero falló sincronizar órdenes: ${syncByIdError.message}`
+      );
+    }
+
+    const previousEmail = existingCustomer?.customer_email?.trim().toLowerCase();
+    if (previousEmail && previousEmail !== normalizedEmail) {
+      const { error: syncByEmailError } = await this.client
+        .from('empanada_orders')
+        .update(orderSyncPayload)
+        .ilike('customer_email', previousEmail);
+
+      if (syncByEmailError) {
+        throw new Error(
+          `Cliente actualizado, pero falló sincronizar órdenes por correo anterior: ${syncByEmailError.message}`
+        );
+      }
+    }
+
+    return updatedCustomer;
   }
 
   async deleteEmpanadaCustomer(

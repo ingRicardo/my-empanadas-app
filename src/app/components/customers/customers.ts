@@ -1,26 +1,23 @@
 import { isPlatformBrowser } from '@angular/common';
 import {
-  ChangeDetectionStrategy,
   Component,
   OnInit,
-  PLATFORM_ID,
+  signal,
   computed,
   inject,
-  signal,
+  PLATFORM_ID,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
-  EmpanadaCustomerRecord,
   GenerateEmpanadaOrder,
+  EmpanadaCustomerRecord,
 } from '../../services/generate-empanada-order';
 
-interface CustomerFormErrors {
+export interface CustomerFormErrors {
   customerName?: string;
   customerEmail?: string;
   phoneNumber?: string;
 }
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_REGEX = /^[0-9+\-\s()]{7,20}$/;
 
 @Component({
   selector: 'app-customers',
@@ -33,36 +30,37 @@ export class Customers implements OnInit {
   private readonly orderService = inject(GenerateEmpanadaOrder);
   private readonly platformId = inject(PLATFORM_ID);
 
+  // List & status state
   readonly customers = signal<EmpanadaCustomerRecord[]>([]);
   readonly isLoading = signal<boolean>(false);
   readonly isSaving = signal<boolean>(false);
-  readonly confirmingDeleteId = signal<number | null>(null);
-  readonly deletingId = signal<number | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly statusMessage = signal<string | null>(null);
   readonly searchQuery = signal<string>('');
 
-  // Form state for Create / Edit
+  // Form state (used for both creating and editing)
   readonly editingCustomerId = signal<number | null>(null);
+  readonly isEditing = computed<boolean>(() => this.editingCustomerId() !== null);
   readonly customerName = signal<string>('');
   readonly customerEmail = signal<string>('');
   readonly phoneNumber = signal<string>('');
   readonly formErrors = signal<CustomerFormErrors>({});
 
-  readonly isEditing = computed(() => this.editingCustomerId() !== null);
+  // Delete confirmation state
+  readonly confirmingDeleteId = signal<number | null>(null);
+  readonly deletingId = signal<number | null>(null);
 
   readonly filteredCustomers = computed<EmpanadaCustomerRecord[]>(() => {
-    const query = this.searchQuery().trim().toLowerCase();
-    if (!query) {
+    const q = this.searchQuery().trim().toLowerCase();
+    if (!q) {
       return this.customers();
     }
-
     return this.customers().filter(
-      (customer) =>
-        String(customer.id).includes(query) ||
-        customer.customer_name.toLowerCase().includes(query) ||
-        customer.customer_email.toLowerCase().includes(query) ||
-        (customer.phone_number ?? '').toLowerCase().includes(query)
+      (c) =>
+        String(c.id).includes(q) ||
+        c.customer_name.toLowerCase().includes(q) ||
+        c.customer_email.toLowerCase().includes(q) ||
+        (c.phone_number ?? '').toLowerCase().includes(q)
     );
   });
 
@@ -75,10 +73,9 @@ export class Customers implements OnInit {
   async loadCustomers(): Promise<void> {
     this.isLoading.set(true);
     this.errorMessage.set(null);
-
     try {
-      const data = await this.orderService.getEmpanadaCustomers();
-      this.customers.set(data);
+      const list = await this.orderService.getEmpanadaCustomers();
+      this.customers.set(list);
     } catch (err: unknown) {
       this.errorMessage.set(
         err instanceof Error ? err.message : 'No se pudieron cargar los clientes.'
@@ -94,24 +91,24 @@ export class Customers implements OnInit {
 
   onNameInput(event: Event): void {
     this.customerName.set((event.target as HTMLInputElement).value);
-    this.clearError('customerName');
+    this.formErrors.update((errs) => ({ ...errs, customerName: undefined }));
   }
 
   onEmailInput(event: Event): void {
     this.customerEmail.set((event.target as HTMLInputElement).value);
-    this.clearError('customerEmail');
+    this.formErrors.update((errs) => ({ ...errs, customerEmail: undefined }));
   }
 
   onPhoneInput(event: Event): void {
     this.phoneNumber.set((event.target as HTMLInputElement).value);
-    this.clearError('phoneNumber');
+    this.formErrors.update((errs) => ({ ...errs, phoneNumber: undefined }));
   }
 
   startEdit(customer: EmpanadaCustomerRecord): void {
     this.confirmingDeleteId.set(null);
     this.editingCustomerId.set(customer.id);
-    this.customerName.set(customer.customer_name ?? '');
-    this.customerEmail.set(customer.customer_email ?? '');
+    this.customerName.set(customer.customer_name);
+    this.customerEmail.set(customer.customer_email);
     this.phoneNumber.set(customer.phone_number ?? '');
     this.formErrors.set({});
     this.errorMessage.set(null);
@@ -126,17 +123,28 @@ export class Customers implements OnInit {
     this.formErrors.set({});
   }
 
-  requestDelete(customer: EmpanadaCustomerRecord): void {
-    if (this.deletingId() !== null) {
-      return;
-    }
-    this.errorMessage.set(null);
-    this.statusMessage.set(null);
-    this.confirmingDeleteId.set(customer.id);
-  }
+  private validateForm(): boolean {
+    const errors: CustomerFormErrors = {};
+    const name = this.customerName().trim();
+    const email = this.customerEmail().trim();
+    const phone = this.phoneNumber().trim();
 
-  cancelDelete(): void {
-    this.confirmingDeleteId.set(null);
+    if (!name) {
+      errors.customerName = 'El nombre es obligatorio.';
+    }
+
+    if (!email) {
+      errors.customerEmail = 'El correo electrónico es obligatorio.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errors.customerEmail = 'Ingresa un correo electrónico válido.';
+    }
+
+    if (phone && !/^[0-9+\-\s()]{7,20}$/.test(phone)) {
+      errors.phoneNumber = 'Ingresa un número de teléfono válido.';
+    }
+
+    this.formErrors.set(errors);
+    return Object.keys(errors).length === 0;
   }
 
   async saveCustomer(): Promise<void> {
@@ -144,45 +152,36 @@ export class Customers implements OnInit {
       return;
     }
 
-    const name = this.customerName().trim();
-    const email = this.customerEmail().trim().toLowerCase();
-    const phone = this.phoneNumber().trim();
-
-    const errors = this.validate(name, email, phone);
-    this.formErrors.set(errors);
-    if (Object.keys(errors).length > 0) {
+    if (!this.validateForm()) {
       return;
     }
+
+    const payload = {
+      customer_name: this.customerName().trim(),
+      customer_email: this.customerEmail().trim().toLowerCase(),
+      phone_number: this.phoneNumber().trim() || null,
+    };
 
     this.isSaving.set(true);
     this.errorMessage.set(null);
     this.statusMessage.set(null);
 
-    const editingId = this.editingCustomerId();
-
     try {
-      if (editingId !== null) {
-        const updated = await this.orderService.updateEmpanadaCustomer(editingId, {
-          customer_name: name,
-          customer_email: email,
-          phone_number: phone || null,
-        });
-
+      const editId = this.editingCustomerId();
+      if (editId !== null) {
+        const updated = await this.orderService.updateEmpanadaCustomer(editId, payload);
         this.customers.update((list) =>
-          list.map((item) => (item.id === editingId ? updated : item))
+          list.map((c) => (c.id === editId ? updated : c))
         );
-        this.statusMessage.set(`Cliente #${editingId} actualizado correctamente.`);
         this.cancelEdit();
+        this.statusMessage.set(
+          `Cliente #${updated.id} actualizado y sincronizado en sus órdenes.`
+        );
       } else {
-        const created = await this.orderService.createEmpanadaCustomer({
-          customer_name: name,
-          customer_email: email,
-          phone_number: phone || null,
-        });
-
+        const created = await this.orderService.createEmpanadaCustomer(payload);
         this.customers.update((list) => [created, ...list]);
-        this.statusMessage.set(`Cliente "${created.customer_name}" creado correctamente.`);
         this.cancelEdit();
+        this.statusMessage.set(`Cliente #${created.id} creado correctamente.`);
       }
     } catch (err: unknown) {
       this.errorMessage.set(
@@ -193,25 +192,33 @@ export class Customers implements OnInit {
     }
   }
 
+  requestDelete(customer: EmpanadaCustomerRecord): void {
+    this.errorMessage.set(null);
+    this.statusMessage.set(null);
+    this.confirmingDeleteId.set(customer.id);
+  }
+
+  cancelDelete(): void {
+    this.confirmingDeleteId.set(null);
+  }
+
   async confirmDeleteCustomer(customer: EmpanadaCustomerRecord): Promise<void> {
-    if (this.deletingId() !== null) {
+    if (this.deletingId() === customer.id) {
       return;
     }
 
-    this.deletingId.set(customer.id);
     this.confirmingDeleteId.set(null);
+    this.deletingId.set(customer.id);
     this.errorMessage.set(null);
     this.statusMessage.set(null);
 
     try {
       await this.orderService.deleteEmpanadaCustomer(customer);
-      this.customers.update((list) => list.filter((item) => item.id !== customer.id));
+      this.customers.update((list) => list.filter((c) => c.id !== customer.id));
       if (this.editingCustomerId() === customer.id) {
         this.cancelEdit();
       }
-      this.statusMessage.set(
-        `Cliente #${customer.id} (${customer.customer_name}) y todas sus órdenes relacionadas fueron eliminados.`
-      );
+      this.statusMessage.set('Cliente y sus órdenes eliminados.');
     } catch (err: unknown) {
       this.errorMessage.set(
         err instanceof Error ? err.message : 'No se pudo eliminar el cliente.'
@@ -219,37 +226,5 @@ export class Customers implements OnInit {
     } finally {
       this.deletingId.set(null);
     }
-  }
-
-  private clearError(field: keyof CustomerFormErrors): void {
-    const current = this.formErrors();
-    if (!(field in current)) {
-      return;
-    }
-    const next = { ...current };
-    delete next[field];
-    this.formErrors.set(next);
-  }
-
-  private validate(
-    name: string,
-    email: string,
-    phone: string
-  ): CustomerFormErrors {
-    const errors: CustomerFormErrors = {};
-
-    if (!name || name.length < 2) {
-      errors.customerName = 'Ingresa un nombre válido (mínimo 2 caracteres).';
-    }
-
-    if (!email || !EMAIL_REGEX.test(email)) {
-      errors.customerEmail = 'Ingresa un correo electrónico válido.';
-    }
-
-    if (phone && !PHONE_REGEX.test(phone)) {
-      errors.phoneNumber = 'Ingresa un número de teléfono válido.';
-    }
-
-    return errors;
   }
 }
