@@ -3,7 +3,7 @@ import {GenerateOrder } from '../generate-order/generate-order';
 import {CakeOrder} from '../cake-order/CakeOrder';
 @Component({
   selector: 'app-home',
-  imports: [GenerateOrder, CakeOrder],
+  imports: [GenerateOrder],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
