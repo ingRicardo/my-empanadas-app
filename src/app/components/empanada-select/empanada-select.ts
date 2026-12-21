@@ -205,7 +205,7 @@ export class EmpanadaSelect {
     orderTime: string;
   }): Promise<void> {
     const trimmedKey = WEB3FORMS_ACCESS_KEY.trim();
-    if (!trimmedKey || trimmedKey === 'YOUR_WEB3FORMS_ACCESS_KEY') {
+    if (!trimmedKey || trimmedKey === 'WEB3FORMS_ACCESS_KEY') {
       throw new Error(
         'Falta configurar tu Access Key real de Web3Forms en empanada-select.ts.'
       );
@@ -238,32 +238,31 @@ export class EmpanadaSelect {
       `Fecha y hora: ${params.orderDate} a las ${params.orderTime}`,
     ].join('\n');
 
-    const formData = new FormData();
-    formData.append('access_key', trimmedKey);
-    formData.append(
-      'subject',
-      `Nuevo Pedido ${params.orderNumber} — $${params.orderTotal} (${params.customerName})`
-    );
-    formData.append('from_name', 'Repostería Los Lobos - Pedidos');
-    formData.append('name', params.customerName);
-    formData.append('email', params.customerEmail);
-    formData.append('replyto', params.customerEmail);
-    formData.append('order_number', params.orderNumber);
-    formData.append('phone_number', params.phoneNumber || '—');
-    formData.append('flavors_summary', itemsBreakdown);
-    formData.append('total_pieces', String(params.totalPieces));
-    formData.append('order_total', `$${params.orderTotal}`);
-    formData.append('delivery_type', deliveryLabel);
-    formData.append('order_date', params.orderDate);
-    formData.append('order_time', params.orderTime);
-    formData.append('message', message);
+    const payload = {
+      access_key: trimmedKey,
+      subject: `Nuevo Pedido ${params.orderNumber} — $${params.orderTotal} (${params.customerName})`,
+      from_name: 'Repostería Los Lobos - Pedidos',
+      name: params.customerName,
+      email: params.customerEmail,
+      replyto: params.customerEmail,
+      order_number: params.orderNumber,
+      phone_number: params.phoneNumber || '—',
+      flavors_summary: itemsBreakdown,
+      total_pieces: String(params.totalPieces),
+      order_total: `$${params.orderTotal}`,
+      delivery_type: deliveryLabel,
+      order_date: params.orderDate,
+      order_time: params.orderTime,
+      message,
+    };
 
     const response = await fetch(WEB3FORMS_ENDPOINT, {
       method: 'POST',
       headers: {
+        'Content-Type': 'application/json',
         Accept: 'application/json',
       },
-      body: formData,
+      body: JSON.stringify(payload),
     });
 
     const data = (await response.json().catch(() => null)) as {
@@ -274,7 +273,7 @@ export class EmpanadaSelect {
     if (!response.ok || !data?.success) {
       throw new Error(
         data?.message ||
-          'La orden se guardó, pero Web3Forms rechazó el envío del correo.'
+          `Web3Forms error (HTTP ${response.status}). Verifica tu Access Key y el dominio en Web3Forms.`
       );
     }
   }
@@ -339,6 +338,7 @@ export class EmpanadaSelect {
         status: 'abierto',
       });
 
+      let emailSent = false;
       try {
         await this.sendOrderEmailNotification({
           orderNumber,
@@ -353,6 +353,7 @@ export class EmpanadaSelect {
           orderDate: this.orderDate(),
           orderTime: this.orderTime(),
         });
+        emailSent = true;
       } catch (emailErr: unknown) {
         this.errorMessage.set(
           emailErr instanceof Error
@@ -362,7 +363,9 @@ export class EmpanadaSelect {
       }
 
       this.successMessage.set(
-        `Orden ${orderNumber} creada (${totalPieces} piezas — Total: $${orderTotal}).`
+        emailSent
+          ? `Orden ${orderNumber} creada y correo enviado (${totalPieces} piezas — Total: $${orderTotal}).`
+          : `Orden ${orderNumber} creada (${totalPieces} piezas — Total: $${orderTotal}), pero falló el envío del correo.`
       );
 
       this.flavorRows.set([{ rowId: this.nextRowId++, flavorValue: 'pina', count: 1 }]);
